@@ -11,7 +11,9 @@ export type RelaxActivityKind =
   | "hrv-resonance"
   | "decompress"
   | "meditate"
-  | "recharge";
+  | "recharge"
+  | "surah-rahman"
+  | "surah-rahman-relax";
 
 export interface RelaxGuardSnapshot {
   phase: GuardPhase;

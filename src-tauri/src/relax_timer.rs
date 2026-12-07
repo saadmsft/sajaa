@@ -25,6 +25,8 @@ pub enum RelaxActivityKind {
     Decompress,
     Meditate,
     Recharge,
+    SurahRahman,
+    SurahRahmanRelax,
 }
 
 impl RelaxActivityKind {
@@ -34,6 +36,8 @@ impl RelaxActivityKind {
             RelaxActivityKind::Decompress => "decompress",
             RelaxActivityKind::Meditate => "meditate",
             RelaxActivityKind::Recharge => "recharge",
+            RelaxActivityKind::SurahRahman => "rahman-pure",
+            RelaxActivityKind::SurahRahmanRelax => "rahman-full-relax",
         }
     }
 }
@@ -200,10 +204,20 @@ impl RelaxTimerEngine {
             }
             GuardPhase::Relaxing => {
                 let clock = format_mm_ss(self.remaining_secs);
-                let label = match self.locale.as_str() {
-                    "ar" => "استرخاء",
-                    "ur" => "سکون",
-                    _ => "Relax",
+                let label = if matches!(
+                    self.relax_activity,
+                    RelaxActivityKind::SurahRahman | RelaxActivityKind::SurahRahmanRelax
+                ) {
+                    match self.locale.as_str() {
+                        "ar" | "ur" => "الرحمن",
+                        _ => "Rahman",
+                    }
+                } else {
+                    match self.locale.as_str() {
+                        "ar" => "استرخاء",
+                        "ur" => "سکون",
+                        _ => "Relax",
+                    }
                 };
                 if self.running {
                     format!("{} {}", label, clock)
@@ -319,7 +333,8 @@ impl RelaxTimerEngine {
             new_phase,
             activity_id,
             duration_minutes,
-            open_breath_pacer: new_phase == GuardPhase::Relaxing,
+            open_breath_pacer: new_phase == GuardPhase::Relaxing
+                && self.relax_activity != RelaxActivityKind::SurahRahman,
             notification_title: title,
             notification_body: body,
         }
@@ -394,5 +409,20 @@ mod tests {
         engine.stop();
         assert_eq!(engine.phase, GuardPhase::Idle);
         assert_eq!(engine.menu_bar_title(), "سَجَى");
+    }
+
+    #[test]
+    fn surah_rahman_mode_routes_to_pure_recitation_and_menu_title() {
+        let mut engine = RelaxTimerEngine::default();
+        let ev = engine.trigger_relax_now(15, RelaxActivityKind::SurahRahman);
+        assert_eq!(ev.activity_id, "rahman-pure");
+        assert!(!ev.open_breath_pacer);
+        assert_eq!(engine.menu_bar_title(), "Rahman 15:00");
+
+        engine.locale = "ar".to_string();
+        let ev_full = engine.trigger_relax_now(15, RelaxActivityKind::SurahRahmanRelax);
+        assert_eq!(ev_full.activity_id, "rahman-full-relax");
+        assert!(ev_full.open_breath_pacer);
+        assert_eq!(engine.menu_bar_title(), "الرحمن 15:00");
     }
 }

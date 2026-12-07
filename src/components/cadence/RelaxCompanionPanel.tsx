@@ -96,6 +96,7 @@ const COPY: Record<
       { minutes: 5, activity: "hrv-resonance", label: "5m HRV Reset", tag: "0.1 Hz" },
       { minutes: 10, activity: "decompress", label: "10m Decompress", tag: "8 Hz α" },
       { minutes: 15, activity: "meditate", label: "15m Meditate", tag: "6 Hz θ" },
+      { minutes: 15, activity: "surah-rahman-relax", label: "Surah Rahman Relax", tag: "0.1 Hz" },
     ],
   },
   ar: {
@@ -129,6 +130,7 @@ const COPY: Record<
       { minutes: 5, activity: "hrv-resonance", label: "5د تنفس قلبي", tag: "0.1 Hz" },
       { minutes: 10, activity: "decompress", label: "10د تصفية ذهن", tag: "8 Hz" },
       { minutes: 15, activity: "meditate", label: "15د تأمل عميق", tag: "6 Hz" },
+      { minutes: 15, activity: "surah-rahman-relax", label: "الرحمن · استرخاء كامل", tag: "0.1 Hz" },
     ],
   },
   ur: {
@@ -162,6 +164,7 @@ const COPY: Record<
       { minutes: 5, activity: "hrv-resonance", label: "5م گہری سانس", tag: "0.1 Hz" },
       { minutes: 10, activity: "decompress", label: "10م ذہنی راحت", tag: "8 Hz" },
       { minutes: 15, activity: "meditate", label: "15م مراقبہ", tag: "6 Hz" },
+      { minutes: 15, activity: "surah-rahman-relax", label: "سورۃ الرحمٰن مکمل سکون", tag: "0.1 Hz" },
     ],
   },
 };
@@ -296,10 +299,10 @@ export const RelaxCompanionPanel: React.FC<RelaxCompanionPanelProps> = ({
           <Wind className="w-3.5 h-3.5 text-[var(--state-b)]" aria-hidden="true" />
           {c.quickRelaxTitle}
         </span>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
           {c.quickBreaks.map((brk) => (
             <button
-              key={brk.minutes}
+              key={brk.activity}
               type="button"
               onClick={() => onTriggerRelaxNow(brk.minutes, brk.activity)}
               className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl glass-tile text-xs font-semibold text-white hover:border-[var(--state-b)]/60"

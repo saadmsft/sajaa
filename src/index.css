@@ -34,6 +34,14 @@
   --state-glow-soft: rgba(236, 72, 153, 0.22);
 }
 
+[data-state="rahman"] {
+  --state-a: #059669;
+  --state-b: #f59e0b;
+  --state-c: #14b8a6;
+  --state-glow: rgba(245, 158, 11, 0.44);
+  --state-glow-soft: rgba(16, 185, 129, 0.28);
+}
+
 @layer base {
   * {
     box-sizing: border-box;

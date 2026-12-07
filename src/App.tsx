@@ -11,6 +11,7 @@ import {
   Moon,
   Pause,
   Play,
+  Repeat,
   RotateCcw,
   Shuffle,
   Sliders,
@@ -101,6 +102,7 @@ const STATE_ICONS: Record<MentalState, React.ReactNode> = {
   focus: <Brain className="w-4 h-4" aria-hidden="true" />,
   relax: <Wind className="w-4 h-4" aria-hidden="true" />,
   sleep: <Moon className="w-4 h-4" aria-hidden="true" />,
+  rahman: <BookOpen className="w-4 h-4" aria-hidden="true" />,
 };
 
 const SOUNDSCAPE_ART: Record<
@@ -249,6 +251,12 @@ export default function App() {
   const [variationSeed, setVariationSeed] = useState<number>(0);
 
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [recitationLoop, setRecitationLoop] = useState<boolean>(true);
+  const [recitationPos, setRecitationPos] = useState<{ current: number; duration: number }>({
+    current: 0,
+    duration: 866,
+  });
+  const [sanctuaryCueIdx, setSanctuaryCueIdx] = useState<number>(0);
   const [visualizerMode, setVisualizerMode] = useState<VisualizerMode>("wave");
   const [zenMode, setZenMode] = useState<boolean>(false);
   const [modalOpen, setModalOpen] = useState<boolean>(false);
@@ -521,6 +529,11 @@ export default function App() {
 
       activeListenSecRef.current += dt;
 
+      if (mentalState === "rahman") {
+        const prog = engine.getRecitationProgress();
+        setRecitationPos({ current: prog.currentTime, duration: prog.duration });
+      }
+
       if (!pomodoroEnabled && durationMin === 0) {
         setElapsedInfiniteSec((prev) => prev + dt);
         return;
@@ -640,6 +653,15 @@ export default function App() {
     t.docTitleIdle,
   ]);
 
+  // Rotate serene somatic relaxation cues gently every 12 seconds in Surah Rahman Full Relaxation
+  useEffect(() => {
+    if (mentalState !== "rahman" || (!activity.isFullRelaxation && !zenMode)) return;
+    const id = window.setInterval(() => {
+      setSanctuaryCueIdx((i) => (i + 1) % t.player.sanctuaryCues.length);
+    }, 12000);
+    return () => window.clearInterval(id);
+  }, [mentalState, activity.isFullRelaxation, zenMode, t.player.sanctuaryCues.length]);
+
   const handleSelectMentalState = useCallback(
     (nextState: MentalState) => {
       if (nextState === mentalState) return;
@@ -653,8 +675,21 @@ export default function App() {
       setHrvSwellEnabled(Boolean(firstAct.recommendedHrvSwell));
       setSlowWavePulsesEnabled(Boolean(firstAct.recommendedSlowWavePulses));
       setStochasticNoiseType(firstAct.recommendedStochasticNoise ?? "off");
+      if (firstAct.recommendedAmbient) {
+        setAmbientLevels({
+          ...DEFAULT_AMBIENT_LEVELS,
+          ...firstAct.recommendedAmbient,
+        });
+      }
       if (firstAct.recommendedNeuralLevel) {
         setNeuralLevel(firstAct.recommendedNeuralLevel);
+      }
+      if (nextState === "rahman") {
+        setStudioTab("landscapes");
+        setVisualizerMode(firstAct.isFullRelaxation ? "breath" : "wave");
+        if (firstAct.isFullRelaxation) {
+          setFadeOutEnabled(true);
+        }
       }
       if (nextState !== "focus" && pomodoroEnabled) {
         setPomodoroEnabled(false);
@@ -682,6 +717,18 @@ export default function App() {
       setHrvSwellEnabled(Boolean(act.recommendedHrvSwell));
       setSlowWavePulsesEnabled(Boolean(act.recommendedSlowWavePulses));
       setStochasticNoiseType(act.recommendedStochasticNoise ?? "off");
+      if (act.recommendedAmbient) {
+        setAmbientLevels({
+          ...DEFAULT_AMBIENT_LEVELS,
+          ...act.recommendedAmbient,
+        });
+      }
+      if (act.isFullRelaxation) {
+        setVisualizerMode("breath");
+        setFadeOutEnabled(true);
+      } else if (act.state === "rahman" && visualizerMode === "breath") {
+        setVisualizerMode("wave");
+      }
       if (act.recommendedNeuralLevel) {
         setNeuralLevel(act.recommendedNeuralLevel);
       }
@@ -691,15 +738,16 @@ export default function App() {
         setElapsedInfiniteSec(0);
       }
     },
-    [pomodoroEnabled]
+    [pomodoroEnabled, visualizerMode]
   );
 
   const applyRelaxTransition = useCallback(
     (ev: PhaseTransitionEvent) => {
       if (ev.newPhase === "relaxing") {
         const targetAct = getActivityById(ev.activityId);
+        const isSurah = targetAct.state === "rahman";
         setPomodoroEnabled(false);
-        setMentalState("relax");
+        setMentalState(isSurah ? "rahman" : "relax");
         setActivityId(targetAct.id);
         setSoundscape(targetAct.recommendedSoundscape);
         setWarmth(targetAct.defaultWarmth);
@@ -707,12 +755,27 @@ export default function App() {
         setHrvSwellEnabled(Boolean(targetAct.recommendedHrvSwell));
         setSlowWavePulsesEnabled(false);
         setStochasticNoiseType("off");
+        if (targetAct.recommendedAmbient) {
+          setAmbientLevels({
+            ...DEFAULT_AMBIENT_LEVELS,
+            ...targetAct.recommendedAmbient,
+          });
+        }
         setDurationMin(ev.durationMinutes);
         setRemainingSec(ev.durationMinutes * 60);
-        if (ev.openBreathPacer) {
+        if (isSurah) {
+          setVisualizerMode(targetAct.isFullRelaxation ? "breath" : "wave");
+          setStudioTab("landscapes");
+          if (targetAct.isFullRelaxation) {
+            setZenMode(true);
+            setFadeOutEnabled(true);
+          }
+        } else if (ev.openBreathPacer) {
           setVisualizerMode("breath");
         }
-        engine.playTransitionChime("break");
+        if (!isSurah) {
+          engine.playTransitionChime("break");
+        }
         void engine.start().then(() => setIsPlaying(true));
         showToast(ev.notificationTitle);
       } else if (ev.newPhase === "working") {
@@ -828,10 +891,18 @@ export default function App() {
         }));
         applyRelaxTransition({
           newPhase: "relaxing",
-          activityId: act,
+          activityId:
+            act === "surah-rahman-relax"
+              ? "rahman-full-relax"
+              : act === "surah-rahman"
+                ? "rahman-pure"
+                : act,
           durationMinutes: minutes,
-          openBreathPacer: true,
-          notificationTitle: `${t.states.relax.label} (${minutes}m)`,
+          openBreathPacer: act !== "surah-rahman",
+          notificationTitle:
+            act === "surah-rahman-relax" || act === "surah-rahman"
+              ? `${t.states.rahman.label} (${minutes}m)`
+              : `${t.states.relax.label} (${minutes}m)`,
           notificationBody: "",
         });
       }
@@ -1072,6 +1143,8 @@ export default function App() {
         handleSelectMentalState("relax");
       } else if (e.key === "3") {
         handleSelectMentalState("sleep");
+      } else if (e.key === "4") {
+        handleSelectMentalState("rahman");
       } else if (e.key === "Escape") {
         if (modalOpen) setModalOpen(false);
         else if (zenMode) setZenMode(false);
@@ -1212,10 +1285,10 @@ export default function App() {
             </div>
           </div>
 
-          {/* Mental State Switcher Pill (Focus / Relax / Sleep) */}
+          {/* Mental State Switcher Pill (Focus / Relax / Sleep / Surah Rahman) */}
           <nav
             aria-label="Mental state"
-            className="inline-flex items-center p-1 rounded-full bg-white/[0.06] border border-white/10"
+            className="inline-flex flex-wrap items-center justify-center p-1 rounded-2xl sm:rounded-full bg-white/[0.06] border border-white/10"
           >
             {MENTAL_STATES.map((st) => {
               const active = mentalState === st.id;
@@ -1225,7 +1298,7 @@ export default function App() {
                   type="button"
                   onClick={() => handleSelectMentalState(st.id)}
                   aria-pressed={active}
-                  className={`inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
                     active
                       ? "state-btn-glow text-white"
                       : "text-white/65 hover:text-white"
@@ -1371,7 +1444,7 @@ export default function App() {
                           : "bg-white/[0.07] text-white/50"
                       }`}
                     >
-                      {act.modHz}Hz
+                      {act.isRecitation ? "14:26" : `${act.modHz}Hz`}
                     </span>
                   </button>
                 );
@@ -1456,17 +1529,71 @@ export default function App() {
                 )}
               </div>
 
-              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              <h1
+                className={`${
+                  mentalState === "rahman"
+                    ? "font-arabic text-3xl sm:text-4xl leading-normal"
+                    : "font-display text-2xl sm:text-3xl"
+                } font-bold tracking-tight text-white`}
+              >
                 {trackMeta.title}
               </h1>
 
-              <p className="text-xs text-white/60 flex flex-wrap items-center justify-center gap-1.5">
-                <span>{locSoundscape.name}</span>
-                <span>·</span>
-                <span className="ltr-tech text-white/75">
-                  {trackMeta.keyName} · {trackMeta.bpm} BPM · {t.player.variationShort} #{trackMeta.variationNumber}
-                </span>
-              </p>
+              {mentalState === "rahman" ? (
+                <div className="space-y-2.5 max-w-md mx-auto">
+                  <p
+                    lang="ar"
+                    dir="rtl"
+                    className="font-arabic text-base sm:text-lg text-[var(--state-b)]/90"
+                  >
+                    {t.player.surahRefrain}
+                  </p>
+                  <p className="text-xs text-white/60">{t.player.surahSubtitle}</p>
+
+                  {/* Gentle Somatic Relaxation Cue when in Full Relaxation / Sanctuary */}
+                  {(activity.isFullRelaxation || zenMode) && (
+                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.06] border border-[var(--state-b)]/30 text-xs text-white/90">
+                      <Wind className="w-3.5 h-3.5 text-[var(--state-b)] shrink-0" aria-hidden="true" />
+                      <span>
+                        {
+                          t.player.sanctuaryCues[
+                            sanctuaryCueIdx % t.player.sanctuaryCues.length
+                          ]
+                        }
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Interactive Surah Recitation Scrubber */}
+                  <div className="pt-1 space-y-1.5 px-2">
+                    <Slider
+                      dir="ltr"
+                      value={[Math.floor(recitationPos.current)]}
+                      min={0}
+                      max={Math.max(1, Math.floor(recitationPos.duration))}
+                      step={1}
+                      aria-label="Surah Ar-Rahman playback position"
+                      onValueChange={(v) => {
+                        const nextSec = v[0] ?? 0;
+                        engine.seekRecitation(nextSec);
+                        setRecitationPos((p) => ({ ...p, current: nextSec }));
+                      }}
+                    />
+                    <div className="flex justify-between ltr-tech text-[11px] text-white/55 tabular-nums">
+                      <span>{formatClock(recitationPos.current)}</span>
+                      <span>{formatClock(recitationPos.duration)}</span>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-xs text-white/60 flex flex-wrap items-center justify-center gap-1.5">
+                  <span>{locSoundscape.name}</span>
+                  <span>·</span>
+                  <span className="ltr-tech text-white/75">
+                    {trackMeta.keyName} · {trackMeta.bpm} BPM · {t.player.variationShort} #{trackMeta.variationNumber}
+                  </span>
+                </p>
+              )}
 
               {/* Big Luminous Countdown + Inline Quick Timer Chips */}
               <div className="pt-2 flex flex-col items-center gap-2">
@@ -1546,15 +1673,75 @@ export default function App() {
                   )}
                 </button>
 
-                <button
-                  type="button"
-                  onClick={handleNewVariation}
-                  title={t.player.newTrack}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full glass-tile text-xs font-medium text-white/85"
-                >
-                  <Shuffle className="w-3.5 h-3.5 text-[var(--state-b)]" aria-hidden="true" />
-                  <span>{t.player.newTrack}</span>
-                </button>
+                {mentalState === "rahman" ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!zenMode) {
+                          handleSelectActivity("rahman-full-relax");
+                          setVisualizerMode("breath");
+                          setZenMode(true);
+                          if (!isPlaying) {
+                            void togglePlay();
+                          }
+                        } else {
+                          setZenMode(false);
+                        }
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full text-xs font-semibold transition-all ${
+                        zenMode
+                          ? "state-btn-glow text-white"
+                          : "glass-tile-active text-white"
+                      }`}
+                    >
+                      <Wind className="w-3.5 h-3.5 text-[var(--state-b)]" aria-hidden="true" />
+                      <span>
+                        {zenMode ? t.player.fullRelaxExit : t.player.fullRelaxEnter}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextLoop = !recitationLoop;
+                        setRecitationLoop(nextLoop);
+                        engine.setRecitationLoop(nextLoop);
+                      }}
+                      aria-pressed={recitationLoop}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full text-xs font-medium transition-all ${
+                        recitationLoop
+                          ? "glass-tile-active text-white"
+                          : "glass-tile text-white/75"
+                      }`}
+                    >
+                      <Repeat className="w-3.5 h-3.5 text-[var(--state-b)]" aria-hidden="true" />
+                      <span>{t.player.loopRecitation}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        engine.seekRecitation(0);
+                        setRecitationPos((p) => ({ ...p, current: 0 }));
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full glass-tile text-xs font-medium text-white/85"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5 text-[var(--state-b)]" aria-hidden="true" />
+                      <span>{t.player.restartRecitation}</span>
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleNewVariation}
+                    title={t.player.newTrack}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full glass-tile text-xs font-medium text-white/85"
+                  >
+                    <Shuffle className="w-3.5 h-3.5 text-[var(--state-b)]" aria-hidden="true" />
+                    <span>{t.player.newTrack}</span>
+                  </button>
+                )}
 
                 <button
                   type="button"

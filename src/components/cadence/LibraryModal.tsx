@@ -62,6 +62,7 @@ export const LibraryModal: React.FC<LibraryModalProps> = ({
     focus: 0,
     relax: 0,
     sleep: 0,
+    rahman: 0,
   };
   todayRecords.forEach((r) => {
     totalsByState[r.state] += r.durationSec;
@@ -225,8 +226,8 @@ export const LibraryModal: React.FC<LibraryModalProps> = ({
 
           {tab === "history" && (
             <>
-              <div className="grid grid-cols-3 gap-3">
-                {(["focus", "relax", "sleep"] as MentalState[]).map((st) => (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {(["focus", "relax", "sleep", "rahman"] as MentalState[]).map((st) => (
                   <div
                     key={st}
                     className="p-4 rounded-2xl border border-white/10 bg-white/[0.04]"

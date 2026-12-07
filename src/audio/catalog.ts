@@ -1,4 +1,4 @@
-export type MentalState = "focus" | "relax" | "sleep";
+export type MentalState = "focus" | "relax" | "sleep" | "rahman";
 
 export type NeuralLevel = "low" | "medium" | "high";
 
@@ -47,6 +47,9 @@ export interface ActivityProfile {
   recommendedHrvSwell?: boolean; // Bernardi et al. (2009) Circulation 0.1 Hz 10s wave
   recommendedSlowWavePulses?: boolean; // Ngo et al. (2013) Neuron 50ms pink-noise doublets
   recommendedStochasticNoise?: StochasticNoiseType; // Nigg et al. (2024) JAACAP pink/white SR
+  recommendedAmbient?: Partial<Record<AmbientLayerId, number>>;
+  isRecitation?: boolean;
+  isFullRelaxation?: boolean;
   researchCitation: string;
   breathPattern?: {
     label: string;
@@ -143,6 +146,12 @@ export const MENTAL_STATES: {
     label: "Sleep",
     subtitle: "Progressive delta descent",
     bandSummary: "4.0 → 1.5 Hz Slow-Wave Delta",
+  },
+  {
+    id: "rahman",
+    label: "Surah Rahman",
+    subtitle: "Pure Quranic recitation & tranquility",
+    bandSummary: "Surah 55 · 14:26 Pure Recitation",
   },
 ];
 
@@ -456,6 +465,118 @@ export const ACTIVITIES: ActivityProfile[] = [
       restSec: 1,
     },
   },
+
+  // SURAH AR-RAHMAN (Pure Recitation — Zero background music or AM distortion)
+  {
+    id: "rahman-full-relax",
+    state: "rahman",
+    name: "Full Relaxation",
+    tagline: "Sanctuary + 0.1 Hz breath & nature",
+    description:
+      "Immersive full-relaxation sanctuary: pure Surah Ar-Rahman recitation paired with a guided 5–5 (0.1 Hz) breath pacer, gently breathing rain & ocean waves, and distraction-free stillness.",
+    modHz: 0,
+    bandLabel: "Full Relaxation · Surah 55",
+    metricalRatioLabel: "14:26 · 0.1 Hz Breath Sanctuary",
+    bpm: 60,
+    defaultDurationMin: 15,
+    recommendedSoundscape: "ambient",
+    defaultWarmth: 20,
+    hasPulseRhythm: false,
+    isRecitation: true,
+    isFullRelaxation: true,
+    recommendedHrvSwell: true,
+    recommendedAmbient: { "forest-rain": 0.22, "ocean-waves": 0.18 },
+    researchCitation:
+      "Surah Ar-Rahman (J. Rel. Health 2021) + 0.1 Hz HRV (Circulation 2009)",
+    breathPattern: {
+      label: "5–5 Full Relaxation Breath (0.1 Hz · 6/min)",
+      inhaleSec: 5,
+      holdSec: 0,
+      exhaleSec: 5,
+      restSec: 0,
+    },
+  },
+  {
+    id: "rahman-pure",
+    state: "rahman",
+    name: "Pure Recitation",
+    tagline: "Unaltered Surah Ar-Rahman (14:26)",
+    description:
+      "Pure, studio-clear recitation of Surah Ar-Rahman (Be Heaven) with zero synthetic audio or distortion — supporting spiritual calm, alpha relaxation, and heart-rate steadiness.",
+    modHz: 0,
+    bandLabel: "Pure Recitation · Surah 55",
+    metricalRatioLabel: "14:26 · Pure Audio",
+    bpm: 60,
+    defaultDurationMin: 15,
+    recommendedSoundscape: "ambient",
+    defaultWarmth: 20,
+    hasPulseRhythm: false,
+    isRecitation: true,
+    recommendedAmbient: {},
+    researchCitation:
+      "J. Religion & Health (2019, 2021) · Frontal alpha & BP modulation",
+    breathPattern: {
+      label: "5–5 Serene Breath (0.1 Hz)",
+      inhaleSec: 5,
+      holdSec: 0,
+      exhaleSec: 5,
+      restSec: 0,
+    },
+  },
+  {
+    id: "rahman-rain",
+    state: "rahman",
+    name: "Soft Rain",
+    tagline: "Surah Ar-Rahman + gentle forest rain",
+    description:
+      "Pairs the pure recitation of Surah Ar-Rahman with delicate woodland raindrops in the background for peaceful reflection and emotional release.",
+    modHz: 0,
+    bandLabel: "Recitation + Forest Rain",
+    metricalRatioLabel: "14:26 · Natural Ambience",
+    bpm: 60,
+    defaultDurationMin: 15,
+    recommendedSoundscape: "ambient",
+    defaultWarmth: 20,
+    hasPulseRhythm: false,
+    isRecitation: true,
+    recommendedAmbient: { "forest-rain": 0.24 },
+    researchCitation:
+      "Surah Ar-Rahman (J. Rel. Health 2021) + Nature HRV (Sci. Rep. 2017)",
+    breathPattern: {
+      label: "5–5 Serene Breath (0.1 Hz)",
+      inhaleSec: 5,
+      holdSec: 0,
+      exhaleSec: 5,
+      restSec: 0,
+    },
+  },
+  {
+    id: "rahman-night",
+    state: "rahman",
+    name: "Night Stillness",
+    tagline: "Surah Ar-Rahman + calm night breeze",
+    description:
+      "Evening listening pairing pure Surah Ar-Rahman recitation with soft pine-forest breeze — ideal before sleep or during quiet late-night reflection.",
+    modHz: 0,
+    bandLabel: "Recitation + Night Breeze",
+    metricalRatioLabel: "14:26 · Evening Calm",
+    bpm: 60,
+    defaultDurationMin: 30,
+    recommendedSoundscape: "ambient",
+    defaultWarmth: 20,
+    hasPulseRhythm: false,
+    isRecitation: true,
+    recommendedAmbient: { "pine-wind": 0.22 },
+    researchCitation:
+      "Surah Ar-Rahman Clinical Recitation · Evening Tranquility",
+    breathPattern: {
+      label: "4–7–8 Tranquil Night Breath",
+      inhaleSec: 4,
+      holdSec: 7,
+      exhaleSec: 8,
+      restSec: 1,
+    },
+  },
 ];
 
 export const SOUNDSCAPES: SoundscapeProfile[] = [
@@ -727,6 +848,7 @@ export const TRACK_NAMES: Record<MentalState, string[]> = {
     "Silent Estuary",
     "Restful Hollow",
   ],
+  rahman: ["Surah Ar-Rahman · Be Heaven"],
 };
 
 // Carefully voiced chord progressions (no harsh dissonance, rich 7th/9th/sus intervals)
@@ -835,6 +957,13 @@ export const PROGRESSIONS: Record<MentalState, ChordProgression[]> = {
         [36, 43, 48, 52, 55], // C open
       ],
       scale: [48, 53, 55, 57, 60, 62, 65],
+    },
+  ],
+  rahman: [
+    {
+      keyName: "Surah 55",
+      chords: [[36, 48, 55, 60, 64]],
+      scale: [60, 62, 64, 67, 69],
     },
   ],
 };

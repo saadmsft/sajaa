@@ -48,6 +48,11 @@ const STATE_PALETTES: Record<
     b: [236, 72, 153], // rose twilight
     c: [59, 130, 246], // midnight blue
   },
+  rahman: {
+    a: [16, 185, 129], // deep emerald
+    b: [245, 158, 11], // celestial gold
+    c: [20, 184, 166], // luminous jade
+  },
 };
 
 function rgba(rgb: [number, number, number], alpha: number): string {
@@ -515,9 +520,11 @@ export const AudioVisualizer: React.FC<AudioVisualizerProps> = ({
             </span>
             <span className="opacity-45">·</span>
             <span className="ltr-tech tabular-nums">
-              {effectiveModHz <= 0.05
-                ? tr.visualizer.controlLabel
-                : `${effectiveModHz.toFixed(1)} Hz ${bandLimitedAM ? "200Hz–1kHz AM" : "BROADBAND"}`}
+              {mentalState === "rahman"
+                ? "Surah 55 · Pure Recitation"
+                : effectiveModHz <= 0.05
+                  ? tr.visualizer.controlLabel
+                  : `${effectiveModHz.toFixed(1)} Hz ${bandLimitedAM ? "200Hz–1kHz AM" : "BROADBAND"}`}
             </span>
           </span>
         </div>

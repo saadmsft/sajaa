@@ -14,6 +14,7 @@ Live app (English, Arabic RTL, and Urdu Nastaliq RTL):
 4. **Stochastic Resonance for ADHD** — Nigg et al., *JAACAP* Meta-Analysis (2024; `PMC11283987`, `g = 0.249`): calibrated Pink 1/f and White noise generator with SNR control.
 5. **40 Hz Gamma Clarity** — Martorell et al., *Cell* (2019; `PMC6774262`): smooth band-limited 40 Hz (`25 ms`) gamma entrainment mode.
 6. **Naturalistic Landscape Soundscapes** — Gould van Praag et al., *Scientific Reports* (2017; `PMID 28345604`): 10 royalty-free field-recording layers and 5 curated scenes with equal-power loop smoothing and offline Web Audio fallback.
+7. **Surah Ar-Rahman Mode & Full Relaxation Sanctuary** — Pure, unaltered recitation of Surah Ar-Rahman (`سُورَةُ الرَّحْمَٰن`) with zero background music or AM distortion, plus **Full Relaxation** (guided `5–5` 0.1 Hz breath pacer, softly breathing rain & ocean waves, somatic release cues, and 1-tap macOS menu bar launch; *Journal of Religion and Health*, 2019 & 2021).
 
 ## macOS Rust Companion App (Tauri v2)
 

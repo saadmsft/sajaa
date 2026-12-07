@@ -207,6 +207,20 @@ fn build_tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         true,
         None::<&str>,
     )?;
+    let surah_rahman = MenuItem::with_id(
+        app,
+        "surah-rahman",
+        "Surah Ar-Rahman · Pure Recitation (15m)",
+        true,
+        None::<&str>,
+    )?;
+    let surah_rahman_relax = MenuItem::with_id(
+        app,
+        "surah-rahman-relax",
+        "Surah Ar-Rahman · Full Relaxation (سورة الرحمن)",
+        true,
+        None::<&str>,
+    )?;
     let sep2 = PredefinedMenuItem::separator(app)?;
 
     let guard_25 = MenuItem::with_id(
@@ -254,6 +268,8 @@ fn build_tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             &relax_5,
             &relax_10,
             &relax_15,
+            &surah_rahman,
+            &surah_rahman_relax,
             &sep2,
             &guard_25,
             &guard_45,
@@ -301,10 +317,16 @@ pub fn run() {
                     let id = event.id().as_ref();
                     match id {
                         "show" => reveal_main_window(app_handle),
-                        "relax-5" | "relax-10" | "relax-15" => {
+                        "relax-5"
+                        | "relax-10"
+                        | "relax-15"
+                        | "surah-rahman"
+                        | "surah-rahman-relax" => {
                             let (mins, kind) = match id {
                                 "relax-5" => (5, RelaxActivityKind::HrvResonance),
                                 "relax-10" => (10, RelaxActivityKind::Decompress),
+                                "surah-rahman" => (15, RelaxActivityKind::SurahRahman),
+                                "surah-rahman-relax" => (15, RelaxActivityKind::SurahRahmanRelax),
                                 _ => (15, RelaxActivityKind::Meditate),
                             };
                             let (snap, tr, notify, auto_open) = {

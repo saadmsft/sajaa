@@ -8,7 +8,7 @@ const html = fs.readFileSync(indexPath, "utf8");
 const arHtml = html
   .replace(
     '<html lang="en" class="dark">',
-    '<html lang="ar" dir="rtl" data-default-lang="ar" class="dark">'
+    '<html lang="ar" dir="rtl" data-default-lang="ar" data-asset-prefix="../" class="dark">'
   )
   .replace(
     /<title>[\s\S]*?<\/title>/,
@@ -18,7 +18,7 @@ const arHtml = html
 const urHtml = html
   .replace(
     '<html lang="en" class="dark">',
-    '<html lang="ur" dir="rtl" data-default-lang="ur" class="dark">'
+    '<html lang="ur" dir="rtl" data-default-lang="ur" data-asset-prefix="../" class="dark">'
   )
   .replace(
     /<title>[\s\S]*?<\/title>/,

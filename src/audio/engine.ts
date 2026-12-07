@@ -208,6 +208,8 @@ export class CadenceAudioEngine {
   private warmthFilter: BiquadFilterNode | null = null;
   private hrvSwellGain: GainNode | null = null;
   private hrvLfoDepthGain: GainNode | null = null;
+  private ambientHrvBus: GainNode | null = null;
+  private ambientHrvDepthGain: GainNode | null = null;
   private spatialLfoGain: GainNode | null = null;
   private reverbConvolver: ConvolverNode | null = null;
   private reverbWetGain: GainNode | null = null;
@@ -224,6 +226,12 @@ export class CadenceAudioEngine {
   private slowWaveBurstBuffer: AudioBuffer | null = null;
   private slowWaveDest: AudioNode | null = null;
   private nextSlowWaveTime = 0;
+
+  // Surah Ar-Rahman pure streaming recitation player (zero synth/AM distortion)
+  private recitationAudio: HTMLAudioElement | null = null;
+  private recitationGain: GainNode | null = null;
+  private recitationDirectOutput = false;
+  private recitationLoop = true;
 
   private binauralGain: GainNode | null = null;
   private binauralOscL: OscillatorNode | null = null;
@@ -467,7 +475,20 @@ export class CadenceAudioEngine {
 
     hrvLfoOsc.connect(hrvLfoDepthGain);
     hrvLfoDepthGain.connect(hrvSwellGain.gain);
+
+    // Dedicated 0.10 Hz breathing bus for nature beds during Surah Ar-Rahman Full Relaxation
+    // (leaves the Quran recitation itself 100% pure and steady)
+    const ambientHrvBus = ctx.createGain();
+    ambientHrvBus.gain.value = 1.0;
+    const ambientHrvDepthGain = ctx.createGain();
+    ambientHrvDepthGain.gain.value = 0;
+    hrvLfoOsc.connect(ambientHrvDepthGain);
+    ambientHrvDepthGain.connect(ambientHrvBus.gain);
+    ambientHrvBus.connect(compressor);
+
     hrvLfoOsc.start();
+    this.ambientHrvBus = ambientHrvBus;
+    this.ambientHrvDepthGain = ambientHrvDepthGain;
 
     warmthFilter.connect(hrvSwellGain);
 
@@ -595,7 +616,7 @@ export class CadenceAudioEngine {
     this.binauralOscL = binauralOscL;
     this.binauralOscR = binauralOscR;
 
-    this.initAmbientGainNodes(ctx, compressor);
+    this.initAmbientGainNodes(ctx, this.ambientHrvBus ?? compressor);
     this.applyParameters(true);
   }
 
@@ -772,9 +793,112 @@ export class CadenceAudioEngine {
 
     this.applyParameters(false);
 
+    if (this.config.state === "rahman") {
+      this.ensureRecitationLoaded();
+      this.startRecitationPlayback();
+    }
+
     if (this.schedulerTimer === null) {
       this.nextStepTime = now + 0.06;
       this.schedulerTimer = window.setInterval(() => this.scheduleLoop(), 65);
+    }
+  }
+
+  private getSurahAudioUrls(): [string, string] {
+    const prefix =
+      typeof document !== "undefined"
+        ? document.documentElement.getAttribute("data-asset-prefix") ?? "./"
+        : "./";
+    const localUrl = `${prefix}audio/surah-ar-rahman.mp3`;
+    const cdnFallback = "https://saadmsft.github.io/sajaa/audio/surah-ar-rahman.mp3";
+    return [localUrl, cdnFallback];
+  }
+
+  private ensureRecitationLoaded() {
+    if (this.recitationAudio || !this.ctx || !this.masterGain) return;
+    const [primaryUrl, fallbackUrl] = this.getSurahAudioUrls();
+    const audio = new Audio();
+    const isFileProtocol =
+      typeof window !== "undefined" && window.location.protocol === "file:";
+
+    if (!isFileProtocol) {
+      audio.crossOrigin = "anonymous";
+    }
+    audio.preload = "auto";
+    audio.loop = this.recitationLoop;
+    audio.src = primaryUrl;
+
+    let triedFallback = false;
+    audio.addEventListener("error", () => {
+      if (!triedFallback && audio.src !== fallbackUrl) {
+        triedFallback = true;
+        audio.src = fallbackUrl;
+        audio.load();
+        if (this.isPlaying && this.config.state === "rahman") {
+          void audio.play().catch(() => {});
+        }
+      }
+    });
+
+    if (!isFileProtocol) {
+      try {
+        const srcNode = this.ctx.createMediaElementSource(audio);
+        const rGain = this.ctx.createGain();
+        rGain.gain.value = 1.0;
+        srcNode.connect(rGain);
+        rGain.connect(this.masterGain);
+        this.recitationGain = rGain;
+        this.recitationDirectOutput = false;
+      } catch {
+        this.recitationDirectOutput = true;
+      }
+    } else {
+      this.recitationDirectOutput = true;
+    }
+
+    this.recitationAudio = audio;
+  }
+
+  private startRecitationPlayback() {
+    if (!this.recitationAudio) return;
+    this.recitationAudio.loop = this.recitationLoop;
+    if (this.recitationDirectOutput) {
+      this.recitationAudio.volume = this.config.muted
+        ? 0
+        : Math.max(0, Math.min(1, this.config.volume * this.fadeOutMultiplier));
+    }
+    void this.recitationAudio.play().catch(() => {});
+  }
+
+  public getRecitationProgress(): {
+    currentTime: number;
+    duration: number;
+    ready: boolean;
+  } {
+    const a = this.recitationAudio;
+    if (!a) return { currentTime: 0, duration: 866, ready: false };
+    const dur = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : 866;
+    return {
+      currentTime: Number.isFinite(a.currentTime) ? a.currentTime : 0,
+      duration: dur,
+      ready: a.readyState >= 1,
+    };
+  }
+
+  public seekRecitation(seconds: number) {
+    if (!this.recitationAudio) return;
+    const dur =
+      Number.isFinite(this.recitationAudio.duration) &&
+      this.recitationAudio.duration > 0
+        ? this.recitationAudio.duration
+        : 866;
+    this.recitationAudio.currentTime = Math.max(0, Math.min(dur, seconds));
+  }
+
+  public setRecitationLoop(loop: boolean) {
+    this.recitationLoop = loop;
+    if (this.recitationAudio) {
+      this.recitationAudio.loop = loop;
     }
   }
 
@@ -783,6 +907,9 @@ export class CadenceAudioEngine {
     if (this.schedulerTimer !== null) {
       window.clearInterval(this.schedulerTimer);
       this.schedulerTimer = null;
+    }
+    if (this.recitationAudio && !this.recitationAudio.paused) {
+      this.recitationAudio.pause();
     }
     if (this.ctx && this.masterGain) {
       const now = this.ctx.currentTime;
@@ -827,6 +954,11 @@ export class CadenceAudioEngine {
       ? 0.0001
       : Math.max(0.0001, this.config.volume * this.fadeOutMultiplier);
     this.masterGain.gain.setTargetAtTime(target, now, 0.15);
+    if (this.recitationAudio && this.recitationDirectOutput) {
+      this.recitationAudio.volume = this.config.muted
+        ? 0
+        : Math.max(0, Math.min(1, this.config.volume * this.fadeOutMultiplier));
+    }
   }
 
   public playTransitionChime(kind: "break" | "focus" | "wake" = "break") {
@@ -884,6 +1016,36 @@ export class CadenceAudioEngine {
         ? 0.0001
         : Math.max(0.0001, this.config.volume * this.fadeOutMultiplier);
       this.masterGain.gain.setTargetAtTime(targetVol, now, 0.08);
+    }
+
+    const isRahman = this.config.state === "rahman";
+
+    // Handle pure Surah Ar-Rahman recitation bus vs generative music bus cleanly
+    if (this.musicDryGain && this.musicModBus) {
+      this.musicDryGain.gain.setTargetAtTime(isRahman ? 0.0001 : 0.92, now, 0.18);
+      this.musicModBus.gain.setTargetAtTime(isRahman ? 0.0001 : 0.95, now, 0.18);
+    }
+
+    if (isRahman) {
+      this.ensureRecitationLoaded();
+      if (this.recitationGain) {
+        this.recitationGain.gain.setTargetAtTime(1.0, now, 0.18);
+      }
+      if (this.recitationAudio && this.recitationDirectOutput) {
+        this.recitationAudio.volume = this.config.muted
+          ? 0
+          : Math.max(0, Math.min(1, this.config.volume * this.fadeOutMultiplier));
+      }
+      if (this.isPlaying && this.recitationAudio?.paused) {
+        this.startRecitationPlayback();
+      }
+    } else {
+      if (this.recitationGain) {
+        this.recitationGain.gain.setTargetAtTime(0.0001, now, 0.16);
+      }
+      if (this.recitationAudio && !this.recitationAudio.paused) {
+        this.recitationAudio.pause();
+      }
     }
 
     const neuralCfg = getNeuralLevelConfig(this.config.neuralLevel);
@@ -986,7 +1148,7 @@ export class CadenceAudioEngine {
       this.binauralOscL.frequency.setTargetAtTime(base, now, tc);
       this.binauralOscR.frequency.setTargetAtTime(base + beatHz, now, tc);
       const bTarget =
-        this.config.binauralEnabled && modEnabled
+        this.config.binauralEnabled && modEnabled && !isRahman
           ? neuralCfg.binauralGain
           : 0.0001;
       this.binauralGain.gain.setTargetAtTime(bTarget, now, 0.28);
@@ -994,12 +1156,24 @@ export class CadenceAudioEngine {
 
     // Bernardi et al. (2009) Circulation: 0.1 Hz (10s) HRV acoustic swell
     if (this.hrvSwellGain && this.hrvLfoDepthGain) {
-      if (this.config.hrvSwellEnabled) {
+      if (this.config.hrvSwellEnabled && !isRahman) {
         this.hrvSwellGain.gain.setTargetAtTime(0.84, now, 0.35);
         this.hrvLfoDepthGain.gain.setTargetAtTime(0.16, now, 0.35);
       } else {
         this.hrvSwellGain.gain.setTargetAtTime(1.0, now, 0.35);
         this.hrvLfoDepthGain.gain.setTargetAtTime(0, now, 0.35);
+      }
+    }
+
+    // In Surah Ar-Rahman Full Relaxation, apply the gentle 0.1 Hz breath swell
+    // strictly to the nature ambience bus while keeping recitation pure
+    if (this.ambientHrvBus && this.ambientHrvDepthGain) {
+      if (isRahman && this.config.hrvSwellEnabled) {
+        this.ambientHrvBus.gain.setTargetAtTime(0.82, now, 0.4);
+        this.ambientHrvDepthGain.gain.setTargetAtTime(0.18, now, 0.4);
+      } else {
+        this.ambientHrvBus.gain.setTargetAtTime(1.0, now, 0.4);
+        this.ambientHrvDepthGain.gain.setTargetAtTime(0, now, 0.4);
       }
     }
 
@@ -1078,6 +1252,8 @@ export class CadenceAudioEngine {
 
   private scheduleStep(step: number, time: number) {
     if (!this.ctx || !this.musicModBus || !this.musicDryGain) return;
+    // Never play synthetic chords, drums, or plucks during Quranic recitation
+    if (this.config.state === "rahman") return;
 
     const prog = this.getCurrentProgression();
     const stepDuration = 60 / this.config.activity.bpm / 2;
@@ -1549,6 +1725,11 @@ export class CadenceAudioEngine {
 
   public dispose() {
     this.pause();
+    if (this.recitationAudio) {
+      this.recitationAudio.pause();
+      this.recitationAudio.src = "";
+      this.recitationAudio = null;
+    }
     this.activeOscillators.forEach((n) => {
       try {
         n.stop();

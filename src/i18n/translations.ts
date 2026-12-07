@@ -73,6 +73,13 @@ export interface TranslationDict {
     slowWaveBadge: string;
     pinkSrBadge: string;
     whiteSrBadge: string;
+    loopRecitation: string;
+    restartRecitation: string;
+    surahSubtitle: string;
+    surahRefrain: string;
+    fullRelaxEnter: string;
+    fullRelaxExit: string;
+    sanctuaryCues: string[];
   };
   dockTabs: {
     landscapes: string;
@@ -210,6 +217,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
       focus: { label: "Focus", subtitle: "Sustained attention & flow" },
       relax: { label: "Relax", subtitle: "Calm nervous system reset" },
       sleep: { label: "Sleep", subtitle: "Progressive delta descent" },
+      rahman: { label: "Surah Rahman", subtitle: "Pure Quranic recitation & calm" },
     },
     header: {
       presets: "Presets",
@@ -255,6 +263,18 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
       slowWaveBadge: "0.85 Hz Pink Pulses",
       pinkSrBadge: "Pink 1/f SR",
       whiteSrBadge: "White SR",
+      loopRecitation: "Loop Surah",
+      restartRecitation: "Restart",
+      surahSubtitle: "Surah Ar-Rahman (Be Heaven) · Chapter 55 · Pure Recitation",
+      surahRefrain: "فَبِأَيِّ آلَاءِ رَبِّكُمَا تُكَذِّبَانِ",
+      fullRelaxEnter: "Full Relaxation Mode",
+      fullRelaxExit: "Exit Relaxation Mode",
+      sanctuaryCues: [
+        "Unclench your jaw and soften your gaze",
+        "Drop your shoulders slowly with each exhale",
+        "Let your breathing follow the gentle 5–5 rhythm",
+        "Rest in stillness — nothing else needs your attention",
+      ],
     },
     dockTabs: {
       landscapes: "Landscapes",
@@ -362,6 +382,38 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
         citation: "US Patent 10,653,857 (Pre-sleep salience taper)",
         breathLabel: "4–7–8 Wind-Down",
       },
+      "rahman-full-relax": {
+        name: "Full Relaxation",
+        tagline: "Sanctuary + 0.1 Hz breath & nature",
+        description:
+          "Immersive full-relaxation sanctuary: pure Surah Ar-Rahman recitation with guided 5–5 (0.1 Hz) breath pacer and softly breathing rain & ocean waves.",
+        citation: "Surah Ar-Rahman (2021) + 0.1 Hz HRV (Circulation 2009)",
+        breathLabel: "5–5 Full Relaxation Breath (0.1 Hz · 6/min)",
+      },
+      "rahman-pure": {
+        name: "Pure Recitation",
+        tagline: "Unaltered Surah Ar-Rahman",
+        description:
+          "Pure, unaltered recitation of Surah Ar-Rahman (Be Heaven) with zero synthetic audio or distortion.",
+        citation: "J. Religion & Health (2019, 2021) · Frontal alpha & BP calm",
+        breathLabel: "5–5 Serene Breath (0.1 Hz)",
+      },
+      "rahman-rain": {
+        name: "Soft Rain",
+        tagline: "Recitation + gentle forest rain",
+        description:
+          "Pure Surah Ar-Rahman recitation softly accompanied by gentle raindrops on woodland leaves.",
+        citation: "Surah Ar-Rahman (2021) + Nature HRV (Sci. Rep. 2017)",
+        breathLabel: "5–5 Serene Breath (0.1 Hz)",
+      },
+      "rahman-night": {
+        name: "Night Stillness",
+        tagline: "Recitation + calm pine breeze",
+        description:
+          "Tranquil evening listening pairing Surah Ar-Rahman with a gentle pine-forest night breeze.",
+        citation: "Surah Ar-Rahman Recitation · Evening Tranquility",
+        breathLabel: "4–7–8 Tranquil Night Breath",
+      },
     },
     trackNames: {
       focus: [
@@ -394,6 +446,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
         "Silent Estuary",
         "Restful Hollow",
       ],
+      rahman: ["سُورَةُ الرَّحْمَٰن"],
     },
     soundscapes: {
       lofi: {
@@ -609,7 +662,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
       noSessionsDesc:
         "Sessions lasting at least 1 minute are tracked automatically when completed or paused.",
       researchHeading: "Peer-Reviewed Neuroscience Built Into Sa'jaa (سَجَى)",
-      studiesBadge: "6 STUDIES",
+      studiesBadge: "7 STUDIES",
       studies: [
         {
           title: "1. Band-Limited 16 Hz Beta AM · Woods et al., Communications Biology (2024)",
@@ -641,13 +694,18 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
           meta: "PMID 28345604 · Nature Portfolio",
           body: "Natural landscapes (rain, water, woodland) increased high-frequency HRV parasympathetic recovery and shifted default-mode connectivity toward outward attentional focus.",
         },
+        {
+          title: "7. Heart & Brain Modulation by Surah Ar-Rahman · Journal of Religion and Health (2019, 2021)",
+          meta: "PMID 28900859 · DOI 10.1007/s10943-021-01431-2 · Springer Nature",
+          body: "Clinical studies in Pakistan observed significant reductions in systolic blood pressure, increased frontal alpha EEG power (Fp2), modulated heartbeat-evoked potentials, and reduced distress when listening to Surah Ar-Rahman recitation.",
+        },
       ],
       shortcutsHeading: "Keyboard Shortcuts",
       shortcuts: [
         ["Space", "Play / Pause"],
         ["N", "New musical variation"],
         ["M", "Mute / Unmute"],
-        ["1 / 2 / 3", "Focus / Relax / Sleep"],
+        ["1 / 2 / 3 / 4", "Focus / Relax / Sleep / Rahman"],
         ["F", "Toggle Zen Cinema Mode"],
         ["Esc", "Close / Exit Zen"],
       ],
@@ -681,6 +739,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
       focus: { label: "تركيز", subtitle: "انتباه عميق وتدفق متواصل" },
       relax: { label: "استرخاء", subtitle: "تهدئة الأعصاب واستعادة التوازن" },
       sleep: { label: "نوم", subtitle: "تدرج هادئ نحو النوم العميق" },
+      rahman: { label: "سورة الرحمن", subtitle: "تلاوة قرآنية صافية للطمأنينة" },
     },
     header: {
       presets: "المحفوظات",
@@ -726,6 +785,18 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
       slowWaveBadge: "نبضات وردية 0.85 Hz",
       pinkSrBadge: "ضوضاء وردية 1/f",
       whiteSrBadge: "ضوضاء بيضاء",
+      loopRecitation: "تكرار السورة",
+      restartRecitation: "إعادة من البداية",
+      surahSubtitle: "سورة الرحمن (تلاوة صافية · السورة 55)",
+      surahRefrain: "فَبِأَيِّ آلَاءِ رَبِّكُمَا تُكَذِّبَانِ",
+      fullRelaxEnter: "وضع الاسترخاء الكامل",
+      fullRelaxExit: "إنهاء الاسترخاء الكامل",
+      sanctuaryCues: [
+        "أرخِ كتفيك واترك التوتر يتلاشى مع كل زفير",
+        "تنفّس ببطء وعمق على إيقاع السكينة 5–5",
+        "أغلق عينيك وتدبّر الآيات بطمأنينة وهدوء",
+        "دع قلبك يسكن — هذه اللحظة مخصصة لراحتك فقط",
+      ],
     },
     dockTabs: {
       landscapes: "أصوات الطبيعة",
@@ -833,6 +904,38 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
         citation: "براءة US 10,653,857 (تهدئة ما قبل النوم)",
         breathLabel: "تنفس ما قبل النوم 4–7–8",
       },
+      "rahman-full-relax": {
+        name: "استرخاء كامل",
+        tagline: "سكون شامل مع تنفس 0.1 هرتز والطبيعة",
+        description:
+          "وضع الاسترخاء الكامل: تلاوة سورة الرحمن الصافية مع مرشد التنفس 5–5 (0.1 هرتز) وتموّج هادئ للمطر وأمواج البحر دون أي تشتيت.",
+        citation: "سورة الرحمن (2021) + تناغم القلب 0.1 Hz (Circulation 2009)",
+        breathLabel: "تنفس الاسترخاء الكامل 5–5 (0.1 Hz)",
+      },
+      "rahman-pure": {
+        name: "تلاوة صافية",
+        tagline: "سورة الرحمن دون أي مؤثرات",
+        description:
+          "تلاوة صافية ونقية لسورة الرحمن دون أي موسيقى أو تعديل صوتي للسكينة والطمأنينة القلبية.",
+        citation: "مجلة Religion & Health (2019، 2021) · ألفا الدماغ وتهدئة النبض",
+        breathLabel: "تنفس السكينة 5–5",
+      },
+      "rahman-rain": {
+        name: "مع مطر هادئ",
+        tagline: "التلاوة مع صوت مطر خفيف",
+        description:
+          "تلاوة سورة الرحمن الصافية مصحوبة بصوت مطر غابة خفيف يبعث على الهدوء والتدبر.",
+        citation: "سورة الرحمن (2021) + استشفاء الطبيعة (2017)",
+        breathLabel: "تنفس السكينة 5–5",
+      },
+      "rahman-night": {
+        name: "سكون الليل",
+        tagline: "التلاوة مع نسيم الليل الهادئ",
+        description:
+          "أجواء مسائية هادئة تجمع تلاوة سورة الرحمن بنسيم غابة خفيف قبل النوم.",
+        citation: "تلاوة سورة الرحمن · طمأنينة المساء",
+        breathLabel: "تنفس الليل الهادئ 4–7–8",
+      },
     },
     trackNames: {
       focus: [
@@ -865,6 +968,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
         "خليج الصمت",
         "سُبات عميق",
       ],
+      rahman: ["سُورَةُ الرَّحْمَٰن"],
     },
     soundscapes: {
       lofi: {
@@ -1080,7 +1184,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
       noSessionsDesc:
         "تُحفظ الجلسات التي تستمر دقيقة واحدة على الأقل تلقائياً عند الإكمال أو الإيقاف.",
       researchHeading: "الأبحاث العلمية المحكّمة المدمجة في سَجَى",
-      studiesBadge: "6 دراسات",
+      studiesBadge: "7 دراسات",
       studies: [
         {
           title: "1. التضمين السمعي السريع 16 هرتز · Woods وآخرون، Communications Biology (2024)",
@@ -1112,13 +1216,18 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
           meta: "PMID 28345604 · مجموعة Nature",
           body: "الاستماع إلى البيئات الطبيعية (المطر والماء والغابة) رفع مؤشرات الجهاز العصبي اللاودي وحسّن توجيه الانتباه الخارجي.",
         },
+        {
+          title: "7. تأثير تلاوة سورة الرحمن على القلب والدماغ · Journal of Religion and Health (2019، 2021)",
+          meta: "PMID 28900859 · DOI 10.1007/s10943-021-01431-2 · Springer Nature",
+          body: "أظهرت دراسات سريرية انخفاضاً دالاً في ضغط الدم الانقباضي وزيادة موجات ألفا الجبهية وتهدئة التوتر عند الاستماع لتلاوة سورة الرحمن.",
+        },
       ],
       shortcutsHeading: "اختصارات لوحة المفاتيح",
       shortcuts: [
         ["Space", "تشغيل / إيقاف مؤقت"],
         ["N", "توليد مقطع موسيقي جديد"],
         ["M", "كتم / إلغاء الكتم"],
-        ["1 / 2 / 3", "تركيز / استرخاء / نوم"],
+        ["1 / 2 / 3 / 4", "تركيز / استرخاء / نوم / سورة الرحمن"],
         ["F", "تبديل وضع السكينة الكامل"],
         ["Esc", "إغلاق النافذة"],
       ],
@@ -1152,6 +1261,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
       focus: { label: "توجہ", subtitle: "گہرا ارتکاز اور مسلسل روانی" },
       relax: { label: "سکون", subtitle: "اعصابی راحت اور ذہنی توازن" },
       sleep: { label: "نیند", subtitle: "گہری اور پرسکون نیند کا سفر" },
+      rahman: { label: "سورۃ الرحمٰن", subtitle: "خالص تلاوت اور قلبی سکون" },
     },
     header: {
       presets: "محفوظ سیٹنگز",
@@ -1197,6 +1307,18 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
       slowWaveBadge: "0.85 Hz پنک پلسز",
       pinkSrBadge: "پنک 1/f نوائز",
       whiteSrBadge: "وائٹ نوائز",
+      loopRecitation: "سورت دہرائیں",
+      restartRecitation: "شروع سے سنیں",
+      surahSubtitle: "سورۃ الرحمٰن (خالص تلاوت · سورت 55)",
+      surahRefrain: "فَبِأَيِّ آلَاءِ رَبِّكُمَا تُكَذِّبَانِ",
+      fullRelaxEnter: "مکمل سکون موڈ",
+      fullRelaxExit: "سکون موڈ بند کریں",
+      sanctuaryCues: [
+        "اپنے کندھے ڈھیلے چھوڑیں اور ہر سانس کے ساتھ تھکاوٹ نکالیں",
+        "آہستگی سے 5–5 کی پرسکون لہر کے ساتھ سانس لیں",
+        "آنکھیں بند کر کے آیات کی ٹھنڈک اور سکون محسوس کریں",
+        "اس لمحے میں صرف راحت ہے — باقی سب فکریں چھوڑ دیں",
+      ],
     },
     dockTabs: {
       landscapes: "قدرتی مناظر",
@@ -1304,6 +1426,38 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
         citation: "US Patent 10,653,857 (سونے سے قبل سکون)",
         breathLabel: "4–7–8 شبانہ سانس",
       },
+      "rahman-full-relax": {
+        name: "مکمل سکون و راحت",
+        tagline: "سانس 0.1 Hz + بارش و سمندر کا سکون",
+        description:
+          "مکمل روحانی و جسمانی سکون: سورۃ الرحمٰن کی خالص تلاوت، 5–5 سانس کی مشق، اور بارش و سمندری لہروں کی نرم آمیزش۔",
+        citation: "سورۃ الرحمٰن (2021) + 0.1 Hz HRV سکون (Circulation 2009)",
+        breathLabel: "5–5 مکمل سکون سانس (0.1 Hz)",
+      },
+      "rahman-pure": {
+        name: "خالص تلاوت",
+        tagline: "بغیر کسی میوزک کے سورۃ الرحمٰن",
+        description:
+          "سورۃ الرحمٰن کی نہایت صاف اور خالص تلاوت، بغیر کسی موسیقی یا تبدیلی کے — قلبی سکون اور روحانی راحت کے لیے۔",
+        citation: "J. Religion & Health (پاکستان 2019، 2021) · الفا لہریں اور سکون",
+        breathLabel: "5–5 پرسکون سانس",
+      },
+      "rahman-rain": {
+        name: "نرم بارش کے ساتھ",
+        tagline: "تلاوت اور ہلکی بارش کی آواز",
+        description:
+          "سورۃ الرحمٰن کی خالص تلاوت کے ساتھ جنگل کے پتوں پر نرم بارش کی پرسکون آواز۔",
+        citation: "سورۃ الرحمٰن (2021) + قدرتی سکون (2017)",
+        breathLabel: "5–5 پرسکون سانس",
+      },
+      "rahman-night": {
+        name: "رات کا سناٹا",
+        tagline: "تلاوت اور ٹھنڈی ہوا کا جھونکا",
+        description:
+          "سونے سے قبل یا شبانہ تدبر کے لیے سورۃ الرحمٰن کی تلاوت اور نرم ہوا۔",
+        citation: "سورۃ الرحمٰن · شبانہ اطمینان",
+        breathLabel: "4–7–8 شبانہ سانس",
+      },
     },
     trackNames: {
       focus: [
@@ -1336,6 +1490,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
         "خاموش جھیل",
         "گہری نیند",
       ],
+      rahman: ["سُورَةُ الرَّحْمَٰن"],
     },
     soundscapes: {
       lofi: {
@@ -1551,7 +1706,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
       noSessionsDesc:
         "کم از کم ایک منٹ کے سیشنز مکمل ہونے یا روکنے پر خودکار محفوظ ہو جاتے ہیں۔",
       researchHeading: "سَجَى میں شامل مستند سائنسی تحقیقات",
-      studiesBadge: "6 تحقیقات",
+      studiesBadge: "7 تحقیقات",
       studies: [
         {
           title: "1. 200Hz–1kHz بیٹا ماڈیولیشن · Woods et al., Communications Biology (2024)",
@@ -1583,13 +1738,18 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
           meta: "PMID 28345604 · Nature Portfolio",
           body: "بارش، پانی اور جنگل کی قدرتی آوازیں اعصابی تناؤ کم کرتی ہیں اور بیرونی توجہ کو بہتر بناتی ہیں۔",
         },
+        {
+          title: "7. سورۃ الرحمٰن کی تلاوت اور دل و دماغ کا سکون · Journal of Religion and Health (2019، 2021)",
+          meta: "PMID 28900859 · DOI 10.1007/s10943-021-01431-2 · پاکستان",
+          body: "پاکستان میں کی گئی کلینیکل تحقیقات میں سورۃ الرحمٰن کی تلاوت سننے سے بلڈ پریشر میں کمی، دماغ کی الفا لہروں میں اضافہ اور ذہنی دباؤ میں واضح راحت دیکھی گئی۔",
+        },
       ],
       shortcutsHeading: "کی بورڈ شارٹ کٹس",
       shortcuts: [
         ["Space", "چلائیں / روکیں"],
         ["N", "نیا موسیقی انداز"],
         ["M", "آواز بند / چالو"],
-        ["1 / 2 / 3", "توجہ / سکون / نیند"],
+        ["1 / 2 / 3 / 4", "توجہ / سکون / نیند / سورۃ الرحمٰن"],
         ["F", "مکمل سکون موڈ"],
         ["Esc", "بند کریں"],
       ],
