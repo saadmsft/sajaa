@@ -292,8 +292,7 @@ pub fn run() {
 
             let tray_state = Arc::clone(&shared_engine);
             TrayIconBuilder::with_id(TRAY_ID)
-                .icon(tray_icon)
-                .icon_as_template(true)
+                .icon_templated(tray_icon)
                 .title("سَجَى")
                 .tooltip("Sa'jaa (سَجَى) — Neuro-Acoustic Relax Companion")
                 .menu(&menu)
