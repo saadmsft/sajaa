@@ -521,7 +521,9 @@ export const AudioVisualizer: React.FC<AudioVisualizerProps> = ({
             <span className="opacity-45">·</span>
             <span className="ltr-tech tabular-nums">
               {mentalState === "rahman"
-                ? "Surah 55 · Pure Recitation"
+                ? effectiveModHz > 0.05
+                  ? `Surah 55 · ${effectiveModHz.toFixed(1)} Hz Relax Waves`
+                  : "Surah 55 · Pure Recitation"
                 : effectiveModHz <= 0.05
                   ? tr.visualizer.controlLabel
                   : `${effectiveModHz.toFixed(1)} Hz ${bandLimitedAM ? "200Hz–1kHz AM" : "BROADBAND"}`}

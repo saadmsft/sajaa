@@ -217,7 +217,7 @@ fn build_tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let surah_rahman_relax = MenuItem::with_id(
         app,
         "surah-rahman-relax",
-        "Surah Ar-Rahman · Full Relaxation (سورة الرحمن)",
+        "Surah Ar-Rahman · 4 Hz Waves + Dimmed (سورة الرحمن)",
         true,
         None::<&str>,
     )?;

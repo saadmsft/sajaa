@@ -31,6 +31,8 @@ export interface EngineConfig {
   stochasticNoiseLevel: number; // 0..1
   binauralEnabled: boolean;
   spatialEnabled: boolean;
+  recitationLevel: number; // 0..1 (e.g. 0.42 dimmed in Full Relaxation, 1.0 in Pure Recitation)
+  relaxWaveLevel: number; // 0..1 warm theta/delta entrainment carrier bed in Surah Full Relaxation
   warmth: number; // 0..100
   volume: number; // 0..1
   muted: boolean;
@@ -227,11 +229,18 @@ export class CadenceAudioEngine {
   private slowWaveDest: AudioNode | null = null;
   private nextSlowWaveTime = 0;
 
-  // Surah Ar-Rahman pure streaming recitation player (zero synth/AM distortion)
+  // Surah Ar-Rahman pure streaming recitation player + warm dimmed filter
   private recitationAudio: HTMLAudioElement | null = null;
   private recitationGain: GainNode | null = null;
+  private recitationDimFilter: BiquadFilterNode | null = null;
   private recitationDirectOutput = false;
   private recitationLoop = true;
+
+  // Dedicated non-melodic warm Relaxation Wave drone (2–8 Hz Theta/Delta AM + Binaural)
+  private relaxDroneBus: GainNode | null = null;
+  private relaxDroneAmGate: GainNode | null = null;
+  private relaxDroneLfoDepth: GainNode | null = null;
+  private relaxDroneLfoOsc: OscillatorNode | null = null;
 
   private binauralGain: GainNode | null = null;
   private binauralOscL: OscillatorNode | null = null;
@@ -616,6 +625,58 @@ export class CadenceAudioEngine {
     this.binauralOscL = binauralOscL;
     this.binauralOscR = binauralOscR;
 
+    // Dedicated warm non-melodic Theta/Delta Relaxation Wave Carrier (2–8 Hz)
+    // Open-fifth pure harmonic bed (136.1 Hz Om/C#, 204.15 Hz fifth, 272.2 Hz octave)
+    // modulated cleanly at the exact chosen relaxation rate (default 4.0 Hz Theta)
+    const relaxDroneBus = ctx.createGain();
+    relaxDroneBus.gain.value = 0.0001;
+
+    const relaxDroneAmGate = ctx.createGain();
+    relaxDroneAmGate.gain.value = 0.72;
+
+    const relaxDroneLfoOsc = ctx.createOscillator();
+    relaxDroneLfoOsc.type = "sine";
+    relaxDroneLfoOsc.frequency.value = 4.0;
+
+    const relaxDroneLfoDepth = ctx.createGain();
+    relaxDroneLfoDepth.gain.value = 0.28;
+
+    relaxDroneLfoOsc.connect(relaxDroneLfoDepth);
+    relaxDroneLfoDepth.connect(relaxDroneAmGate.gain);
+    relaxDroneLfoOsc.start();
+
+    const relaxLp = ctx.createBiquadFilter();
+    relaxLp.type = "lowpass";
+    relaxLp.frequency.value = 520;
+    relaxLp.Q.value = 0.7;
+
+    const droneVoices: [number, OscillatorType, number][] = [
+      [136.1, "sine", 0.22],
+      [204.15, "sine", 0.13],
+      [272.2, "triangle", 0.06],
+      [68.05, "sine", 0.14], // warm sub anchor
+    ];
+    for (const [freq, type, gainVal] of droneVoices) {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.value = freq;
+      const vg = ctx.createGain();
+      vg.gain.value = gainVal;
+      osc.connect(vg);
+      vg.connect(relaxLp);
+      osc.start();
+    }
+
+    relaxLp.connect(relaxDroneAmGate);
+    relaxDroneAmGate.connect(relaxDroneBus);
+    relaxDroneBus.connect(reverbConvolver);
+    relaxDroneBus.connect(compressor);
+
+    this.relaxDroneBus = relaxDroneBus;
+    this.relaxDroneAmGate = relaxDroneAmGate;
+    this.relaxDroneLfoDepth = relaxDroneLfoDepth;
+    this.relaxDroneLfoOsc = relaxDroneLfoOsc;
+
     this.initAmbientGainNodes(ctx, this.ambientHrvBus ?? compressor);
     this.applyParameters(true);
   }
@@ -843,10 +904,16 @@ export class CadenceAudioEngine {
     if (!isFileProtocol) {
       try {
         const srcNode = this.ctx.createMediaElementSource(audio);
+        const dimFilter = this.ctx.createBiquadFilter();
+        dimFilter.type = "lowpass";
+        dimFilter.frequency.value = 16000;
+        dimFilter.Q.value = 0.5;
         const rGain = this.ctx.createGain();
         rGain.gain.value = 1.0;
-        srcNode.connect(rGain);
+        srcNode.connect(dimFilter);
+        dimFilter.connect(rGain);
         rGain.connect(this.masterGain);
+        this.recitationDimFilter = dimFilter;
         this.recitationGain = rGain;
         this.recitationDirectOutput = false;
       } catch {
@@ -863,9 +930,13 @@ export class CadenceAudioEngine {
     if (!this.recitationAudio) return;
     this.recitationAudio.loop = this.recitationLoop;
     if (this.recitationDirectOutput) {
+      const rLvl = Math.max(0, Math.min(1, this.config.recitationLevel));
       this.recitationAudio.volume = this.config.muted
         ? 0
-        : Math.max(0, Math.min(1, this.config.volume * this.fadeOutMultiplier));
+        : Math.max(
+            0,
+            Math.min(1, this.config.volume * rLvl * this.fadeOutMultiplier)
+          );
     }
     void this.recitationAudio.play().catch(() => {});
   }
@@ -955,9 +1026,13 @@ export class CadenceAudioEngine {
       : Math.max(0.0001, this.config.volume * this.fadeOutMultiplier);
     this.masterGain.gain.setTargetAtTime(target, now, 0.15);
     if (this.recitationAudio && this.recitationDirectOutput) {
+      const rLvl = Math.max(0, Math.min(1, this.config.recitationLevel));
       this.recitationAudio.volume = this.config.muted
         ? 0
-        : Math.max(0, Math.min(1, this.config.volume * this.fadeOutMultiplier));
+        : Math.max(
+            0,
+            Math.min(1, this.config.volume * rLvl * this.fadeOutMultiplier)
+          );
     }
   }
 
@@ -1019,6 +1094,10 @@ export class CadenceAudioEngine {
     }
 
     const isRahman = this.config.state === "rahman";
+    const isRahmanWaveActive =
+      isRahman &&
+      this.config.effectiveModHz > 0.05 &&
+      this.config.relaxWaveLevel > 0.01;
 
     // Handle pure Surah Ar-Rahman recitation bus vs generative music bus cleanly
     if (this.musicDryGain && this.musicModBus) {
@@ -1028,13 +1107,25 @@ export class CadenceAudioEngine {
 
     if (isRahman) {
       this.ensureRecitationLoaded();
+      const rLvl = Math.max(0, Math.min(1, this.config.recitationLevel));
+      // Perceptual dimming curve so 40% feels softly distant & pillowy
+      const shapedRecitation = Math.max(0.0001, Math.pow(rLvl, 1.35));
       if (this.recitationGain) {
-        this.recitationGain.gain.setTargetAtTime(1.0, now, 0.18);
+        this.recitationGain.gain.setTargetAtTime(shapedRecitation, now, 0.2);
+      }
+      // Subtle warm low-pass softening when dimmed (< 70%) so Surah sits gently behind waves
+      if (this.recitationDimFilter) {
+        const dimCutoff =
+          rLvl < 0.72 ? 2400 + (rLvl / 0.72) * 5600 : 16500;
+        this.recitationDimFilter.frequency.setTargetAtTime(dimCutoff, now, 0.25);
       }
       if (this.recitationAudio && this.recitationDirectOutput) {
         this.recitationAudio.volume = this.config.muted
           ? 0
-          : Math.max(0, Math.min(1, this.config.volume * this.fadeOutMultiplier));
+          : Math.max(
+              0,
+              Math.min(1, this.config.volume * shapedRecitation * this.fadeOutMultiplier)
+            );
       }
       if (this.isPlaying && this.recitationAudio?.paused) {
         this.startRecitationPlayback();
@@ -1045,6 +1136,35 @@ export class CadenceAudioEngine {
       }
       if (this.recitationAudio && !this.recitationAudio.paused) {
         this.recitationAudio.pause();
+      }
+    }
+
+    // Dedicated warm 2–8 Hz Theta/Delta Relaxation Wave Carrier for Surah Ar-Rahman Full Relaxation
+    const neuralCfgForDrone = getNeuralLevelConfig(this.config.neuralLevel);
+    if (
+      this.relaxDroneBus &&
+      this.relaxDroneAmGate &&
+      this.relaxDroneLfoDepth &&
+      this.relaxDroneLfoOsc
+    ) {
+      if (isRahmanWaveActive) {
+        const waveLvl = Math.max(0, Math.min(1, this.config.relaxWaveLevel));
+        const droneAmp = waveLvl * waveLvl * 0.78;
+        const halfAm = Math.min(0.46, neuralCfgForDrone.amDepth * 0.88);
+        this.relaxDroneLfoOsc.frequency.setTargetAtTime(
+          this.config.effectiveModHz,
+          now,
+          0.25
+        );
+        this.relaxDroneAmGate.gain.setTargetAtTime(1 - halfAm, now, 0.22);
+        this.relaxDroneLfoDepth.gain.setTargetAtTime(halfAm, now, 0.22);
+        this.relaxDroneBus.gain.setTargetAtTime(
+          Math.max(0.0001, droneAmp),
+          now,
+          0.28
+        );
+      } else {
+        this.relaxDroneBus.gain.setTargetAtTime(0.0001, now, 0.22);
       }
     }
 
@@ -1148,8 +1268,9 @@ export class CadenceAudioEngine {
       this.binauralOscL.frequency.setTargetAtTime(base, now, tc);
       this.binauralOscR.frequency.setTargetAtTime(base + beatHz, now, tc);
       const bTarget =
-        this.config.binauralEnabled && modEnabled && !isRahman
-          ? neuralCfg.binauralGain
+        (this.config.binauralEnabled && modEnabled && !isRahman) ||
+        (isRahmanWaveActive && this.config.binauralEnabled)
+          ? neuralCfg.binauralGain * (isRahmanWaveActive ? 1.15 : 1)
           : 0.0001;
       this.binauralGain.gain.setTargetAtTime(bTarget, now, 0.28);
     }

@@ -80,6 +80,11 @@ export interface TranslationDict {
     fullRelaxEnter: string;
     fullRelaxExit: string;
     sanctuaryCues: string[];
+    relaxWaveTitle: string;
+    surahLevelLabel: string;
+    waveLevelLabel: string;
+    dimmedTag: string;
+    waveBands: { hz: number; label: string; tag: string }[];
   };
   dockTabs: {
     landscapes: string;
@@ -274,6 +279,16 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
         "Drop your shoulders slowly with each exhale",
         "Let your breathing follow the gentle 5–5 rhythm",
         "Rest in stillness — nothing else needs your attention",
+      ],
+      relaxWaveTitle: "Relaxation Waves + Dimmed Surah Mix",
+      surahLevelLabel: "Surah Ar-Rahman",
+      waveLevelLabel: "Relaxation Waves",
+      dimmedTag: "Dimmed",
+      waveBands: [
+        { hz: 2, label: "2 Hz", tag: "Delta" },
+        { hz: 4, label: "4 Hz", tag: "Deep Theta" },
+        { hz: 6, label: "6 Hz", tag: "Meditate" },
+        { hz: 8, label: "8 Hz", tag: "Calm Alpha" },
       ],
     },
     dockTabs: {
@@ -797,6 +812,16 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
         "أغلق عينيك وتدبّر الآيات بطمأنينة وهدوء",
         "دع قلبك يسكن — هذه اللحظة مخصصة لراحتك فقط",
       ],
+      relaxWaveTitle: "موجات الاسترخاء + تلاوة خافتة",
+      surahLevelLabel: "صوت سورة الرحمن",
+      waveLevelLabel: "موجات الاسترخاء",
+      dimmedTag: "خافت",
+      waveBands: [
+        { hz: 2, label: "2 Hz", tag: "دلتا" },
+        { hz: 4, label: "4 Hz", tag: "ثيتا عميق" },
+        { hz: 6, label: "6 Hz", tag: "تأمل" },
+        { hz: 8, label: "8 Hz", tag: "ألفا هادئ" },
+      ],
     },
     dockTabs: {
       landscapes: "أصوات الطبيعة",
@@ -1318,6 +1343,16 @@ export const TRANSLATIONS: Record<Locale, TranslationDict> = {
         "آہستگی سے 5–5 کی پرسکون لہر کے ساتھ سانس لیں",
         "آنکھیں بند کر کے آیات کی ٹھنڈک اور سکون محسوس کریں",
         "اس لمحے میں صرف راحت ہے — باقی سب فکریں چھوڑ دیں",
+      ],
+      relaxWaveTitle: "سکون کی لہریں + مدھم سورۃ الرحمٰن",
+      surahLevelLabel: "سورۃ الرحمٰن کی آواز",
+      waveLevelLabel: "سکون کی لہریں",
+      dimmedTag: "مدھم",
+      waveBands: [
+        { hz: 2, label: "2 Hz", tag: "ڈیلٹا" },
+        { hz: 4, label: "4 Hz", tag: "گہرا تھیٹا" },
+        { hz: 6, label: "6 Hz", tag: "مراقبہ" },
+        { hz: 8, label: "8 Hz", tag: "الفا سکون" },
       ],
     },
     dockTabs: {

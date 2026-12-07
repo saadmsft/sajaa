@@ -466,28 +466,29 @@ export const ACTIVITIES: ActivityProfile[] = [
     },
   },
 
-  // SURAH AR-RAHMAN (Pure Recitation — Zero background music or AM distortion)
+  // SURAH AR-RAHMAN (Pure Recitation & Full Relaxation with 2–8 Hz Theta/Delta Waves)
   {
     id: "rahman-full-relax",
     state: "rahman",
     name: "Full Relaxation",
-    tagline: "Sanctuary + 0.1 Hz breath & nature",
+    tagline: "4 Hz theta waves + dimmed Surah",
     description:
-      "Immersive full-relaxation sanctuary: pure Surah Ar-Rahman recitation paired with a guided 5–5 (0.1 Hz) breath pacer, gently breathing rain & ocean waves, and distraction-free stillness.",
-    modHz: 0,
-    bandLabel: "Full Relaxation · Surah 55",
-    metricalRatioLabel: "14:26 · 0.1 Hz Breath Sanctuary",
-    bpm: 60,
-    defaultDurationMin: 15,
+      "Deep relaxation sanctuary: 4 Hz theta acoustic waves (adjustable 2–8 Hz AM + binaural) with Surah Ar-Rahman softly dimmed underneath, gentle rain & ocean waves, and a 5–5 breath pacer.",
+    modHz: 4.0,
+    bandLabel: "4.0 Hz Theta · Dimmed Surah",
+    metricalRatioLabel: "4 Hz Theta + Dimmed Recitation",
+    bpm: 54,
+    defaultDurationMin: 20,
     recommendedSoundscape: "ambient",
-    defaultWarmth: 20,
+    defaultWarmth: 72,
     hasPulseRhythm: false,
+    recommendedNeuralLevel: "medium",
     isRecitation: true,
     isFullRelaxation: true,
     recommendedHrvSwell: true,
-    recommendedAmbient: { "forest-rain": 0.22, "ocean-waves": 0.18 },
+    recommendedAmbient: { "forest-rain": 0.18, "ocean-waves": 0.16 },
     researchCitation:
-      "Surah Ar-Rahman (J. Rel. Health 2021) + 0.1 Hz HRV (Circulation 2009)",
+      "4 Hz Theta Entrainment + Surah Ar-Rahman (J. Rel. Health 2021) + 0.1 Hz HRV",
     breathPattern: {
       label: "5–5 Full Relaxation Breath (0.1 Hz · 6/min)",
       inhaleSec: 5,

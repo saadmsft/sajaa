@@ -240,6 +240,9 @@ export default function App() {
   const [stochasticNoiseLevel, setStochasticNoiseLevel] = useState<number>(0.32);
   const [binauralEnabled, setBinauralEnabled] = useState<boolean>(false);
   const [spatialEnabled, setSpatialEnabled] = useState<boolean>(true);
+  const [recitationLevel, setRecitationLevel] = useState<number>(1.0);
+  const [relaxWaveLevel, setRelaxWaveLevel] = useState<number>(0);
+  const [rahmanWaveHz, setRahmanWaveHz] = useState<number>(4.0);
   const [warmth, setWarmth] = useState<number>(36);
   const [volume, setVolume] = useState<number>(0.72);
   const [muted, setMuted] = useState<boolean>(false);
@@ -299,6 +302,9 @@ export default function App() {
   // - Implements US Patent 10,653,857 progressive sleep descent (e.g. 4.0 -> 1.5 Hz)
   //   and Power Nap wake lift (final 90s -> 10 Hz Alpha)
   const effectiveModHz = useMemo(() => {
+    if (mentalState === "rahman") {
+      return activity.isFullRelaxation ? rahmanWaveHz : 0;
+    }
     if (modRateOverride === "off") return 0;
     if (modRateOverride === "8") return 8;
     if (modRateOverride === "16") return 16;
@@ -331,6 +337,8 @@ export default function App() {
 
     return activity.modHz;
   }, [
+    mentalState,
+    rahmanWaveHz,
     modRateOverride,
     activity,
     pomodoroEnabled,
@@ -355,6 +363,8 @@ export default function App() {
     stochasticNoiseLevel,
     binauralEnabled,
     spatialEnabled,
+    recitationLevel,
+    relaxWaveLevel,
     warmth,
     volume,
     muted,
@@ -429,6 +439,8 @@ export default function App() {
         stochasticNoiseLevel,
         binauralEnabled,
         spatialEnabled,
+        recitationLevel,
+        relaxWaveLevel,
         warmth,
         volume,
         muted,
@@ -453,6 +465,8 @@ export default function App() {
     stochasticNoiseLevel,
     binauralEnabled,
     spatialEnabled,
+    recitationLevel,
+    relaxWaveLevel,
     warmth,
     volume,
     muted,
@@ -689,6 +703,13 @@ export default function App() {
         setVisualizerMode(firstAct.isFullRelaxation ? "breath" : "wave");
         if (firstAct.isFullRelaxation) {
           setFadeOutEnabled(true);
+          setRecitationLevel(0.42);
+          setRelaxWaveLevel(0.68);
+          setRahmanWaveHz(4.0);
+          setBinauralEnabled(true);
+        } else {
+          setRecitationLevel(1.0);
+          setRelaxWaveLevel(0);
         }
       }
       if (nextState !== "focus" && pomodoroEnabled) {
@@ -726,8 +747,16 @@ export default function App() {
       if (act.isFullRelaxation) {
         setVisualizerMode("breath");
         setFadeOutEnabled(true);
-      } else if (act.state === "rahman" && visualizerMode === "breath") {
-        setVisualizerMode("wave");
+        setRecitationLevel(0.42);
+        setRelaxWaveLevel(0.68);
+        setRahmanWaveHz(4.0);
+        setBinauralEnabled(true);
+      } else if (act.state === "rahman") {
+        setRecitationLevel(1.0);
+        setRelaxWaveLevel(0);
+        if (visualizerMode === "breath") {
+          setVisualizerMode("wave");
+        }
       }
       if (act.recommendedNeuralLevel) {
         setNeuralLevel(act.recommendedNeuralLevel);
@@ -769,6 +798,13 @@ export default function App() {
           if (targetAct.isFullRelaxation) {
             setZenMode(true);
             setFadeOutEnabled(true);
+            setRecitationLevel(0.42);
+            setRelaxWaveLevel(0.68);
+            setRahmanWaveHz(4.0);
+            setBinauralEnabled(true);
+          } else {
+            setRecitationLevel(1.0);
+            setRelaxWaveLevel(0);
           }
         } else if (ev.openBreathPacer) {
           setVisualizerMode("breath");
@@ -1444,7 +1480,11 @@ export default function App() {
                           : "bg-white/[0.07] text-white/50"
                       }`}
                     >
-                      {act.isRecitation ? "14:26" : `${act.modHz}Hz`}
+                      {act.isFullRelaxation
+                        ? `${rahmanWaveHz}Hz`
+                        : act.isRecitation
+                          ? "14:26"
+                          : `${act.modHz}Hz`}
                     </span>
                   </button>
                 );
@@ -1561,6 +1601,104 @@ export default function App() {
                           ]
                         }
                       </span>
+                    </div>
+                  )}
+
+                  {/* Relaxation Wave Band + Dimmed Surah Mix Panel (Full Relaxation Mode) */}
+                  {activity.isFullRelaxation && (
+                    <div className="mt-2 p-3.5 rounded-2xl bg-white/[0.05] border border-white/12 space-y-3 text-start">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-white">
+                          {t.player.relaxWaveTitle}
+                        </span>
+                        <span className="ltr-tech text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-[var(--state-b)]">
+                          {rahmanWaveHz.toFixed(1)} Hz AM + Binaural
+                        </span>
+                      </div>
+
+                      {/* 2 Hz / 4 Hz / 6 Hz / 8 Hz Wave Pills */}
+                      <div
+                        className="grid grid-cols-4 gap-1.5"
+                        role="radiogroup"
+                        aria-label={t.player.waveLevelLabel}
+                      >
+                        {t.player.waveBands.map((band) => {
+                          const active = rahmanWaveHz === band.hz;
+                          return (
+                            <button
+                              key={band.hz}
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              onClick={() => setRahmanWaveHz(band.hz)}
+                              className={`py-1.5 px-1.5 rounded-xl text-center transition-all ${
+                                active
+                                  ? "glass-tile-active text-white"
+                                  : "glass-tile text-white/65 hover:text-white"
+                              }`}
+                            >
+                              <div className="ltr-tech text-[11px] font-semibold">
+                                {band.label}
+                              </div>
+                              <div className="text-[9.5px] opacity-75">
+                                {band.tag}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Independent Dimmed Surah vs Relaxation Waves Balance */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="text-white/80 font-medium">
+                              {t.player.surahLevelLabel}{" "}
+                              {recitationLevel <= 0.65 && (
+                                <span className="text-[10px] text-[var(--state-b)]">
+                                  ({t.player.dimmedTag})
+                                </span>
+                              )}
+                            </span>
+                            <span className="ltr-tech text-white/65 tabular-nums">
+                              {Math.round(recitationLevel * 100)}%
+                            </span>
+                          </div>
+                          <Slider
+                            dir={dir}
+                            value={[Math.round(recitationLevel * 100)]}
+                            min={10}
+                            max={100}
+                            step={1}
+                            aria-label={t.player.surahLevelLabel}
+                            onValueChange={(v) =>
+                              setRecitationLevel((v[0] ?? 42) / 100)
+                            }
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="text-white/80 font-medium">
+                              {t.player.waveLevelLabel}
+                            </span>
+                            <span className="ltr-tech text-white/65 tabular-nums">
+                              {Math.round(relaxWaveLevel * 100)}%
+                            </span>
+                          </div>
+                          <Slider
+                            dir={dir}
+                            value={[Math.round(relaxWaveLevel * 100)]}
+                            min={0}
+                            max={100}
+                            step={1}
+                            aria-label={t.player.waveLevelLabel}
+                            onValueChange={(v) =>
+                              setRelaxWaveLevel((v[0] ?? 68) / 100)
+                            }
+                          />
+                        </div>
+                      </div>
                     </div>
                   )}
 

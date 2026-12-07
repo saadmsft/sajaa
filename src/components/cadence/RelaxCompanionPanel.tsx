@@ -96,7 +96,7 @@ const COPY: Record<
       { minutes: 5, activity: "hrv-resonance", label: "5m HRV Reset", tag: "0.1 Hz" },
       { minutes: 10, activity: "decompress", label: "10m Decompress", tag: "8 Hz α" },
       { minutes: 15, activity: "meditate", label: "15m Meditate", tag: "6 Hz θ" },
-      { minutes: 15, activity: "surah-rahman-relax", label: "Surah Rahman Relax", tag: "0.1 Hz" },
+      { minutes: 15, activity: "surah-rahman-relax", label: "Surah + 4 Hz", tag: "4 Hz θ" },
     ],
   },
   ar: {
@@ -130,7 +130,7 @@ const COPY: Record<
       { minutes: 5, activity: "hrv-resonance", label: "5د تنفس قلبي", tag: "0.1 Hz" },
       { minutes: 10, activity: "decompress", label: "10د تصفية ذهن", tag: "8 Hz" },
       { minutes: 15, activity: "meditate", label: "15د تأمل عميق", tag: "6 Hz" },
-      { minutes: 15, activity: "surah-rahman-relax", label: "الرحمن · استرخاء كامل", tag: "0.1 Hz" },
+      { minutes: 15, activity: "surah-rahman-relax", label: "الرحمن + 4 Hz", tag: "ثيتا" },
     ],
   },
   ur: {
@@ -164,7 +164,7 @@ const COPY: Record<
       { minutes: 5, activity: "hrv-resonance", label: "5م گہری سانس", tag: "0.1 Hz" },
       { minutes: 10, activity: "decompress", label: "10م ذہنی راحت", tag: "8 Hz" },
       { minutes: 15, activity: "meditate", label: "15م مراقبہ", tag: "6 Hz" },
-      { minutes: 15, activity: "surah-rahman-relax", label: "سورۃ الرحمٰن مکمل سکون", tag: "0.1 Hz" },
+      { minutes: 15, activity: "surah-rahman-relax", label: "سورۃ الرحمٰن + 4 Hz", tag: "تھیٹا" },
     ],
   },
 };
