@@ -3,15 +3,7 @@ name: Build macOS Rust Companion (.app & .dmg)
 on:
   push:
     branches: ["main"]
-    paths:
-      - "src/**"
-      - "src-tauri/**"
-      - "index.html"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - ".github/workflows/build-macos.yml"
-  tags:
-    - "v*"
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
