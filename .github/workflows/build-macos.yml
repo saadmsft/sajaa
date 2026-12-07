@@ -83,7 +83,7 @@ jobs:
         run: cargo test --manifest-path src-tauri/Cargo.toml
 
       - name: Build macOS Tauri v2 bundle (.app & .dmg)
-        run: pnpm run tauri build -- --target aarch64-apple-darwin
+        run: pnpm exec tauri build --target aarch64-apple-darwin
 
       - name: List macOS build artifacts
         run: |
