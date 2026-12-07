@@ -1,0 +1,235 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --state-a: #6366f1;
+  --state-b: #22d3ee;
+  --state-c: #a855f7;
+  --state-glow: rgba(99, 102, 241, 0.42);
+  --state-glow-soft: rgba(34, 211, 238, 0.22);
+}
+
+[data-state="focus"] {
+  --state-a: #6366f1;
+  --state-b: #22d3ee;
+  --state-c: #8b5cf6;
+  --state-glow: rgba(99, 102, 241, 0.48);
+  --state-glow-soft: rgba(34, 211, 238, 0.24);
+}
+
+[data-state="relax"] {
+  --state-a: #10b981;
+  --state-b: #2dd4bf;
+  --state-c: #f59e0b;
+  --state-glow: rgba(16, 185, 129, 0.45);
+  --state-glow-soft: rgba(45, 212, 191, 0.24);
+}
+
+[data-state="sleep"] {
+  --state-a: #7c3aed;
+  --state-b: #ec4899;
+  --state-c: #3b82f6;
+  --state-glow: rgba(124, 58, 237, 0.48);
+  --state-glow-soft: rgba(236, 72, 153, 0.22);
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: #050712;
+    color: #f8fafc;
+    overflow-x: hidden;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  [role="slider"]:focus-visible {
+    outline: 2px solid var(--state-b);
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: "Sora", "DM Sans", -apple-system, sans-serif;
+}
+
+.font-mono-tech {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.font-arabic {
+  font-family: "Amiri", "IBM Plex Sans Arabic", "Geeza Pro", serif;
+}
+
+/* Native Arabic & Pakistani Urdu Nastaliq typography */
+html[lang="ar"] body,
+[data-locale="ar"] {
+  font-family: "IBM Plex Sans Arabic", "DM Sans", -apple-system, sans-serif;
+}
+
+html[lang="ar"] .font-display,
+[data-locale="ar"] .font-display {
+  font-family: "IBM Plex Sans Arabic", "Sora", sans-serif;
+}
+
+html[lang="ur"] body,
+[data-locale="ur"] {
+  font-family: "Noto Nastaliq Urdu", "IBM Plex Sans Arabic", "Jameel Noori Nastaleeq", serif;
+  line-height: 2;
+}
+
+html[lang="ur"] .font-display,
+[data-locale="ur"] .font-display {
+  font-family: "Noto Nastaliq Urdu", "IBM Plex Sans Arabic", serif;
+  line-height: 1.85;
+}
+
+/* Keep technical Hz / timer / BPM readouts crisp monospace LTR */
+.ltr-tech {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Frosted futuristic glass surfaces */
+.glass-panel {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.075) 0%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 20px 50px -20px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.glass-tile {
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  transition: all 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.glass-tile:hover {
+  background: rgba(255, 255, 255, 0.085);
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
+}
+
+.glass-tile-active {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--state-a) 26%, rgba(255, 255, 255, 0.06)) 0%,
+    color-mix(in srgb, var(--state-b) 16%, rgba(255, 255, 255, 0.03)) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--state-b) 55%, rgba(255, 255, 255, 0.25));
+  box-shadow:
+    0 10px 30px -10px var(--state-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.state-gradient-bg {
+  background: linear-gradient(135deg, var(--state-a), var(--state-b));
+}
+
+.state-btn-glow {
+  background: linear-gradient(135deg, var(--state-a) 0%, var(--state-b) 100%);
+  box-shadow:
+    0 12px 32px -6px var(--state-glow),
+    0 0 0 1px rgba(255, 255, 255, 0.22) inset;
+  transition: filter 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.state-btn-glow:hover {
+  filter: brightness(1.1);
+  transform: scale(1.03);
+  box-shadow:
+    0 16px 40px -6px var(--state-glow),
+    0 0 24px -4px var(--state-glow-soft),
+    0 0 0 1px rgba(255, 255, 255, 0.32) inset;
+}
+
+.state-btn-glow:active {
+  transform: scale(0.97);
+}
+
+/* Living cosmic aurora background blobs */
+@keyframes auroraDriftA {
+  0%, 100% {
+    transform: translate3d(-8%, -6%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(10%, 8%, 0) scale(1.14);
+  }
+}
+
+@keyframes auroraDriftB {
+  0%, 100% {
+    transform: translate3d(8%, 6%, 0) scale(1.05);
+  }
+  50% {
+    transform: translate3d(-10%, -8%, 0) scale(0.94);
+  }
+}
+
+@keyframes eqPulse {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-aurora-a {
+  animation: auroraDriftA 18s ease-in-out infinite;
+}
+
+.animate-aurora-b {
+  animation: auroraDriftB 22s ease-in-out infinite;
+}
+
+.eq-bar-1 {
+  animation: eqPulse 0.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.eq-bar-2 {
+  animation: eqPulse 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.15s infinite;
+}
+.eq-bar-3 {
+  animation: eqPulse 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.3s infinite;
+}
+
+/* Subtle custom dark scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.02);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
