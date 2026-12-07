@@ -49,6 +49,7 @@ import { NeuralControlsPanel } from "@/components/cadence/NeuralControlsPanel";
 import { TimerPanel } from "@/components/cadence/TimerPanel";
 import { AmbientMixerPanel } from "@/components/cadence/AmbientMixerPanel";
 import { LibraryModal } from "@/components/cadence/LibraryModal";
+import { RelaxCompanionPanel } from "@/components/cadence/RelaxCompanionPanel";
 import { Slider } from "@/components/ui/slider";
 import {
   LOCALES,
@@ -56,6 +57,21 @@ import {
   TRANSLATIONS,
   detectInitialLocale,
 } from "@/i18n/translations";
+import {
+  type PhaseTransitionEvent,
+  type RelaxActivityKind,
+  type RelaxGuardSnapshot,
+  type RelaxPresetId,
+  getRelaxStatus,
+  isTauriDesktop,
+  setRelaxOptions,
+  snoozeRelaxBreak,
+  startRelaxPreset,
+  stopRelaxGuard,
+  subscribeRelaxEvents,
+  toggleRelaxPause,
+  triggerRelaxNow,
+} from "@/lib/tauriBridge";
 
 const STORAGE_PRESETS_KEY = "sajaa_saved_presets_v1";
 const STORAGE_HISTORY_KEY = "sajaa_session_history_v1";
@@ -159,9 +175,38 @@ const SOUNDSCAPE_ART: Record<
 
 type StudioTab = "landscapes" | "soundscapes" | "neural" | "timer";
 
+const DEFAULT_RELAX_GUARD: RelaxGuardSnapshot = {
+  phase: "idle",
+  running: false,
+  preset: "deep45",
+  workMinutes: 45,
+  relaxMinutes: 10,
+  remainingSecs: 45 * 60,
+  totalPhaseSecs: 45 * 60,
+  completedBreaks: 0,
+  relaxActivity: "hrv-resonance",
+  autoOpenOnBreak: true,
+  notifyEnabled: true,
+  locale: "en",
+  menuBarTitle: "سَجَى",
+};
+
+const WEB_PRESET_MAP: Record<
+  RelaxPresetId,
+  { work: number; relax: number; act: RelaxActivityKind }
+> = {
+  gentle25: { work: 25, relax: 5, act: "hrv-resonance" },
+  deep45: { work: 45, relax: 10, act: "decompress" },
+  flow60: { work: 60, relax: 10, act: "meditate" },
+  micro20: { work: 20, relax: 2, act: "recharge" },
+  custom: { work: 30, relax: 5, act: "hrv-resonance" },
+};
+
 export default function App() {
+  const isDesktop = useMemo(() => isTauriDesktop(), []);
   const [locale, setLocale] = useState<Locale>(() => detectInitialLocale());
   const [studioTab, setStudioTab] = useState<StudioTab>("landscapes");
+  const [relaxGuard, setRelaxGuard] = useState<RelaxGuardSnapshot>(DEFAULT_RELAX_GUARD);
 
   const t = TRANSLATIONS[locale];
   const dir: "ltr" | "rtl" = locale === "en" ? "ltr" : "rtl";
@@ -174,7 +219,10 @@ export default function App() {
     } catch {
       // ignore storage errors
     }
-  }, [locale, dir]);
+    if (isDesktop) {
+      void setRelaxOptions({ locale });
+    }
+  }, [locale, dir, isDesktop]);
 
   const [mentalState, setMentalState] = useState<MentalState>("focus");
   const [activityId, setActivityId] = useState<string>("deep-work");
@@ -646,6 +694,215 @@ export default function App() {
     [pomodoroEnabled]
   );
 
+  const applyRelaxTransition = useCallback(
+    (ev: PhaseTransitionEvent) => {
+      if (ev.newPhase === "relaxing") {
+        const targetAct = getActivityById(ev.activityId);
+        setPomodoroEnabled(false);
+        setMentalState("relax");
+        setActivityId(targetAct.id);
+        setSoundscape(targetAct.recommendedSoundscape);
+        setWarmth(targetAct.defaultWarmth);
+        setModRateOverride("auto");
+        setHrvSwellEnabled(Boolean(targetAct.recommendedHrvSwell));
+        setSlowWavePulsesEnabled(false);
+        setStochasticNoiseType("off");
+        setDurationMin(ev.durationMinutes);
+        setRemainingSec(ev.durationMinutes * 60);
+        if (ev.openBreathPacer) {
+          setVisualizerMode("breath");
+        }
+        engine.playTransitionChime("break");
+        void engine.start().then(() => setIsPlaying(true));
+        showToast(ev.notificationTitle);
+      } else if (ev.newPhase === "working") {
+        const focusAct = getActivityById("deep-work");
+        setMentalState("focus");
+        setActivityId(focusAct.id);
+        setSoundscape(focusAct.recommendedSoundscape);
+        setWarmth(focusAct.defaultWarmth);
+        setHrvSwellEnabled(false);
+        setVisualizerMode("wave");
+        setDurationMin(ev.durationMinutes);
+        setRemainingSec(ev.durationMinutes * 60);
+        engine.playTransitionChime("focus");
+        showToast(ev.notificationTitle);
+      }
+    },
+    [engine, showToast]
+  );
+
+  // Sync with Rust Tauri companion backend when running on macOS desktop
+  useEffect(() => {
+    if (!isDesktop) return;
+    let unlisten: (() => void) | null = null;
+
+    void getRelaxStatus().then((snap) => {
+      if (snap) setRelaxGuard(snap);
+    });
+    void setRelaxOptions({ locale });
+    void subscribeRelaxEvents(
+      (snap) => setRelaxGuard(snap),
+      (ev) => applyRelaxTransition(ev)
+    ).then((fn) => {
+      unlisten = fn;
+    });
+
+    return () => {
+      unlisten?.();
+    };
+  }, [isDesktop, locale, applyRelaxTransition]);
+
+  // Web-mode fallback ticker for Relax Break Guard (in macOS app, Rust handles ticking natively)
+  useEffect(() => {
+    if (isDesktop || !relaxGuard.running || relaxGuard.phase === "idle") return;
+    const id = window.setInterval(() => {
+      setRelaxGuard((prev) => {
+        if (!prev.running || prev.phase === "idle") return prev;
+        if (prev.remainingSecs > 1) {
+          return { ...prev, remainingSecs: prev.remainingSecs - 1 };
+        }
+        const nextPhase = prev.phase === "working" ? "relaxing" : "working";
+        const nextMins =
+          nextPhase === "relaxing" ? prev.relaxMinutes : prev.workMinutes;
+        const ev: PhaseTransitionEvent = {
+          newPhase: nextPhase,
+          activityId: nextPhase === "relaxing" ? prev.relaxActivity : "deep-work",
+          durationMinutes: nextMins,
+          openBreathPacer: nextPhase === "relaxing",
+          notificationTitle:
+            nextPhase === "relaxing"
+              ? `${t.states.relax.label} — ${t.brandName}`
+              : `${t.states.focus.label} — ${t.brandName}`,
+          notificationBody: "",
+        };
+        window.setTimeout(() => applyRelaxTransition(ev), 0);
+        return {
+          ...prev,
+          phase: nextPhase,
+          totalPhaseSecs: nextMins * 60,
+          remainingSecs: nextMins * 60,
+          completedBreaks:
+            nextPhase === "working" ? prev.completedBreaks + 1 : prev.completedBreaks,
+        };
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [isDesktop, relaxGuard.running, relaxGuard.phase, applyRelaxTransition, t]);
+
+  const handleGuardStartPreset = useCallback(
+    (preset: RelaxPresetId) => {
+      if (isDesktop) {
+        void startRelaxPreset(preset).then((s) => s && setRelaxGuard(s));
+      } else {
+        const cfg = WEB_PRESET_MAP[preset];
+        setRelaxGuard((prev) => ({
+          ...prev,
+          preset,
+          phase: "working",
+          running: true,
+          workMinutes: cfg.work,
+          relaxMinutes: cfg.relax,
+          relaxActivity: cfg.act,
+          totalPhaseSecs: cfg.work * 60,
+          remainingSecs: cfg.work * 60,
+        }));
+      }
+    },
+    [isDesktop]
+  );
+
+  const handleGuardTriggerRelaxNow = useCallback(
+    (minutes: number, act: RelaxActivityKind) => {
+      if (isDesktop) {
+        void triggerRelaxNow(minutes, act).then((s) => s && setRelaxGuard(s));
+      } else {
+        setRelaxGuard((prev) => ({
+          ...prev,
+          phase: "relaxing",
+          running: true,
+          relaxMinutes: minutes,
+          relaxActivity: act,
+          totalPhaseSecs: minutes * 60,
+          remainingSecs: minutes * 60,
+        }));
+        applyRelaxTransition({
+          newPhase: "relaxing",
+          activityId: act,
+          durationMinutes: minutes,
+          openBreathPacer: true,
+          notificationTitle: `${t.states.relax.label} (${minutes}m)`,
+          notificationBody: "",
+        });
+      }
+    },
+    [isDesktop, applyRelaxTransition, t]
+  );
+
+  const handleGuardTogglePause = useCallback(() => {
+    if (isDesktop) {
+      void toggleRelaxPause().then((s) => s && setRelaxGuard(s));
+    } else {
+      setRelaxGuard((prev) =>
+        prev.phase === "idle"
+          ? {
+              ...prev,
+              phase: "working",
+              running: true,
+              totalPhaseSecs: prev.workMinutes * 60,
+              remainingSecs: prev.workMinutes * 60,
+            }
+          : { ...prev, running: !prev.running }
+      );
+    }
+  }, [isDesktop]);
+
+  const handleGuardSnooze = useCallback(
+    (extraMinutes: number) => {
+      if (isDesktop) {
+        void snoozeRelaxBreak(extraMinutes).then((s) => s && setRelaxGuard(s));
+      } else {
+        setRelaxGuard((prev) => ({
+          ...prev,
+          phase: "working",
+          running: true,
+          totalPhaseSecs: extraMinutes * 60,
+          remainingSecs: extraMinutes * 60,
+        }));
+      }
+    },
+    [isDesktop]
+  );
+
+  const handleGuardStop = useCallback(() => {
+    if (isDesktop) {
+      void stopRelaxGuard().then((s) => s && setRelaxGuard(s));
+    } else {
+      setRelaxGuard((prev) => ({
+        ...prev,
+        phase: "idle",
+        running: false,
+        totalPhaseSecs: prev.workMinutes * 60,
+        remainingSecs: prev.workMinutes * 60,
+      }));
+    }
+  }, [isDesktop]);
+
+  const handleGuardOptions = useCallback(
+    (opts: { autoOpenOnBreak?: boolean; notifyEnabled?: boolean }) => {
+      if (isDesktop) {
+        void setRelaxOptions(opts).then((s) => s && setRelaxGuard(s));
+      } else {
+        setRelaxGuard((prev) => ({
+          ...prev,
+          autoOpenOnBreak: opts.autoOpenOnBreak ?? prev.autoOpenOnBreak,
+          notifyEnabled: opts.notifyEnabled ?? prev.notifyEnabled,
+        }));
+      }
+    },
+    [isDesktop]
+  );
+
   const handleSelectDuration = useCallback((minutes: number) => {
     setPomodoroEnabled(false);
     setDurationMin(minutes);
@@ -897,7 +1154,12 @@ export default function App() {
       </div>
 
       {/* Floating Glass Top Navigation */}
-      <header className="relative z-30 w-full max-w-5xl mx-auto px-3 sm:px-6 pt-3 sm:pt-4 pb-2">
+      <header
+        data-tauri-drag-region={isDesktop ? true : undefined}
+        className={`relative z-30 w-full max-w-5xl mx-auto px-3 sm:px-6 pb-2 ${
+          isDesktop ? "pt-8" : "pt-3 sm:pt-4"
+        }`}
+      >
         <div className="glass-panel rounded-2xl md:rounded-full px-3 sm:px-4 py-2 md:py-0 md:h-14 flex flex-wrap items-center justify-between gap-2">
           {/* Brand */}
           <div className="flex items-center gap-2.5 shrink-0">
@@ -1396,6 +1658,10 @@ export default function App() {
                     id: "timer" as StudioTab,
                     label: t.dockTabs.timer,
                     icon: <Clock className="w-3.5 h-3.5" />,
+                    badge:
+                      relaxGuard.phase !== "idle"
+                        ? formatClock(relaxGuard.remainingSecs)
+                        : undefined,
                   },
                 ].map((tabItem) => {
                   const active = studioTab === tabItem.id;
@@ -1530,29 +1796,48 @@ export default function App() {
             )}
 
             {studioTab === "timer" && (
-              <TimerPanel
-                durationMin={durationMin}
-                onSelectDuration={handleSelectDuration}
-                pomodoroEnabled={pomodoroEnabled}
-                onPomodoroToggle={handlePomodoroToggle}
-                pomodoroFocusMin={pomodoroFocusMin}
-                pomodoroBreakMin={pomodoroBreakMin}
-                onPomodoroFocusMinChange={(m) => {
-                  setPomodoroFocusMin(m);
-                  if (pomodoroEnabled && pomodoroPhase === "focus") {
-                    setRemainingSec(m * 60);
+              <div className="space-y-4">
+                <RelaxCompanionPanel
+                  isDesktop={isDesktop}
+                  snapshot={relaxGuard}
+                  locale={locale}
+                  onStartPreset={handleGuardStartPreset}
+                  onTriggerRelaxNow={handleGuardTriggerRelaxNow}
+                  onTogglePause={handleGuardTogglePause}
+                  onSnooze={handleGuardSnooze}
+                  onStop={handleGuardStop}
+                  onToggleAutoOpen={(val) =>
+                    handleGuardOptions({ autoOpenOnBreak: val })
                   }
-                }}
-                onPomodoroBreakMinChange={(m) => {
-                  setPomodoroBreakMin(m);
-                  if (pomodoroEnabled && pomodoroPhase === "break") {
-                    setRemainingSec(m * 60);
+                  onToggleNotify={(val) =>
+                    handleGuardOptions({ notifyEnabled: val })
                   }
-                }}
-                fadeOutEnabled={fadeOutEnabled}
-                onFadeOutToggle={setFadeOutEnabled}
-                t={t}
-              />
+                />
+
+                <TimerPanel
+                  durationMin={durationMin}
+                  onSelectDuration={handleSelectDuration}
+                  pomodoroEnabled={pomodoroEnabled}
+                  onPomodoroToggle={handlePomodoroToggle}
+                  pomodoroFocusMin={pomodoroFocusMin}
+                  pomodoroBreakMin={pomodoroBreakMin}
+                  onPomodoroFocusMinChange={(m) => {
+                    setPomodoroFocusMin(m);
+                    if (pomodoroEnabled && pomodoroPhase === "focus") {
+                      setRemainingSec(m * 60);
+                    }
+                  }}
+                  onPomodoroBreakMinChange={(m) => {
+                    setPomodoroBreakMin(m);
+                    if (pomodoroEnabled && pomodoroPhase === "break") {
+                      setRemainingSec(m * 60);
+                    }
+                  }}
+                  fadeOutEnabled={fadeOutEnabled}
+                  onFadeOutToggle={setFadeOutEnabled}
+                  t={t}
+                />
+              </div>
             )}
           </section>
         )}

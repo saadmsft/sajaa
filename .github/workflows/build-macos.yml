@@ -1,0 +1,95 @@
+name: Build macOS Rust Companion (.app & .dmg)
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "src/**"
+      - "src-tauri/**"
+      - "index.html"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/build-macos.yml"
+  tags:
+    - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "pnpm"
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: ./src-tauri
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type-check & build frontend
+        run: pnpm run build
+
+      - name: Run Rust unit tests (relax timer scheduler)
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Build macOS Tauri v2 bundle (.app & .dmg)
+        run: pnpm run tauri build -- --target aarch64-apple-darwin
+
+      - name: List macOS build artifacts
+        run: |
+          ls -lh src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/
+          ls -ld src-tauri/target/aarch64-apple-darwin/release/bundle/macos/*.app
+
+      - name: Upload macOS DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sajaa-macOS-AppleSilicon-dmg
+          path: src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+
+      - name: Upload macOS .app archive
+        run: |
+          cd src-tauri/target/aarch64-apple-darwin/release/bundle/macos
+          tar -czf Sajaa-macOS-AppleSilicon.app.tar.gz *.app
+
+      - name: Upload macOS .app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sajaa-macOS-AppleSilicon-app
+          path: src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Sajaa-macOS-AppleSilicon.app.tar.gz
+          if-no-files-found: error
+
+      - name: Publish GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          gh release create "$TAG" \
+            src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg \
+            src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Sajaa-macOS-AppleSilicon.app.tar.gz \
+            --title "Sa'jaa (سَجَى) $TAG — macOS Rust Companion" \
+            --notes "Native Apple Silicon macOS companion app built with Rust + Tauri v2 featuring menu bar live countdown, Relax Break Guard timers, native notifications (EN/AR/UR), and the full Sa'jaa neuro-acoustic engine." \
+            --latest

@@ -15,6 +15,22 @@ Live app (English, Arabic RTL, and Urdu Nastaliq RTL):
 5. **40 Hz Gamma Clarity** — Martorell et al., *Cell* (2019; `PMC6774262`): smooth band-limited 40 Hz (`25 ms`) gamma entrainment mode.
 6. **Naturalistic Landscape Soundscapes** — Gould van Praag et al., *Scientific Reports* (2017; `PMID 28345604`): 10 royalty-free field-recording layers and 5 curated scenes with equal-power loop smoothing and offline Web Audio fallback.
 
+## macOS Rust Companion App (Tauri v2)
+
+Sa'jaa includes a native macOS companion app (`src-tauri/`) written in Rust with Tauri v2:
+
+- **Live macOS Menu Bar Countdown**: Shows `سَجَى 24:59` (focus) or `Relax 04:58` / `استرخاء` / `سکون` directly in the macOS menu bar with 1-click relax triggers (`5m HRV 0.1 Hz`, `10m Decompress 8 Hz`, `15m Meditate 6 Hz`) and Work→Relax Break Guard presets (`25/5`, `45/10`, `60/10`, `20/2`).
+- **Native macOS Break Notifications (EN / AR / UR)**: Automatically alerts you when it's time to unwind, optionally surfaces the window with the guided Breath Pacer, and seamlessly shifts audio from Focus into Relax.
+- **Close-to-Menu-Bar**: Closing the window keeps your Rust timer and neuro-acoustic session running quietly in the menu bar.
+
+Download prebuilt Apple Silicon `.dmg` / `.app` binaries from [GitHub Releases](https://github.com/saadmsft/sajaa/releases) or build locally:
+
+```bash
+pnpm install
+pnpm run tauri dev    # run macOS companion in dev mode
+pnpm run tauri build  # package Sa'jaa.app & .dmg
+```
+
 ## Local Development
 
 ```bash

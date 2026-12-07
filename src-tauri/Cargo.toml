@@ -1,0 +1,19 @@
+[package]
+name = "sajaa-companion"
+version = "1.0.0"
+description = "Sa'jaa (سَجَى) — macOS Rust companion app with relax break timers, menu bar countdown, and neuro-acoustic audio"
+authors = ["Saad Mahmood"]
+edition = "2021"
+
+[lib]
+name = "sajaa_companion_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-notification = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

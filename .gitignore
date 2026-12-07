@@ -14,6 +14,7 @@ dist-ssr
 bundle.html
 .parcel-cache
 .impeccable
+src-tauri/target
 
 # Editor directories and files
 .vscode/*
