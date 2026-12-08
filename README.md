@@ -18,6 +18,18 @@ Live app (English, Arabic RTL, and Urdu Nastaliq RTL):
 
 ## Native Mobile Apps (iOS & Android)
 
+### Mobile Screenshots
+
+#### Native iOS (SwiftUI + `AVAudioEngine` — iPhone 17 Pro)
+| Focus · 16 Hz Band-Limited AM | Surah Ar-Rahman · 4 Hz Relaxation Waves | Urdu RTL (اردو) · Surah Ar-Rahman |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/ios-focus.png" width="240" alt="Sa'jaa iOS Focus Player" /> | <img src="docs/screenshots/ios-rahman.png" width="240" alt="Sa'jaa iOS Surah Ar-Rahman 4 Hz Full Relaxation" /> | <img src="docs/screenshots/ios-urdu.png" width="240" alt="Sa'jaa iOS Urdu RTL Surah Ar-Rahman" /> |
+
+#### Native Android (Kotlin + Jetpack Compose + `AudioTrack` — Pixel 8)
+| Focus · 16 Hz Band-Limited AM | Surah Ar-Rahman · 4 Hz Relaxation Waves | Urdu RTL (اردو) · Surah Ar-Rahman |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/android-focus.png" width="240" alt="Sa'jaa Android Focus Player" /> | <img src="docs/screenshots/android-rahman.png" width="240" alt="Sa'jaa Android Surah Ar-Rahman 4 Hz Full Relaxation" /> | <img src="docs/screenshots/android-urdu.png" width="240" alt="Sa'jaa Android Urdu RTL Surah Ar-Rahman" /> |
+
 ### Native iOS (`ios/`) — SwiftUI + `AVAudioEngine`
 - Lock-free 44.1 kHz stereo `AVAudioSourceNode` DSP engine implementing all 7 peer-reviewed protocols, `AVAudioSession.Category.playback` background audio, Lock Screen / Control Center (`MPNowPlayingInfoCenter`), bundled offline Surah Ar-Rahman (`AVAudioPlayer`), cached Stock HD landscapes, Relax Guard `UNUserNotificationCenter` alerts, and trilingual **EN / عربي RTL / اردو RTL** UI.
 - Open `ios/Sajaa.xcodeproj` in Xcode 16+ (targets iOS 17.0+) and press Run, or build from CLI:

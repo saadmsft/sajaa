@@ -152,7 +152,12 @@ final class SajaaStore: ObservableObject {
             self?.togglePlay()
         }
 
-        syncEngine()
+        if let launchStateRaw = UserDefaults.standard.string(forKey: "sajaa_launch_state"),
+           let launchState = MentalState(rawValue: launchStateRaw) {
+            selectMentalState(launchState)
+        } else {
+            syncEngine()
+        }
         startClockLoop()
     }
 
