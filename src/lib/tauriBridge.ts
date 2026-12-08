@@ -116,6 +116,26 @@ export async function setRelaxOptions(opts: {
   return tauriInvoke<RelaxGuardSnapshot>("set_relax_options", opts);
 }
 
+export async function startWindowDrag(): Promise<void> {
+  if (!isTauriDesktop()) return;
+  try {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    await getCurrentWindow().startDragging();
+  } catch {
+    // ignore if unavailable
+  }
+}
+
+export async function toggleWindowMaximize(): Promise<void> {
+  if (!isTauriDesktop()) return;
+  try {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    await getCurrentWindow().toggleMaximize();
+  } catch {
+    // ignore if unavailable
+  }
+}
+
 export async function subscribeRelaxEvents(
   onTick: (snap: RelaxGuardSnapshot) => void,
   onTransition: (ev: PhaseTransitionEvent) => void

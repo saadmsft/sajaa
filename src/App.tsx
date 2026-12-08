@@ -68,9 +68,11 @@ import {
   setRelaxOptions,
   snoozeRelaxBreak,
   startRelaxPreset,
+  startWindowDrag,
   stopRelaxGuard,
   subscribeRelaxEvents,
   toggleRelaxPause,
+  toggleWindowMaximize,
   triggerRelaxNow,
 } from "@/lib/tauriBridge";
 
@@ -1262,11 +1264,34 @@ export default function App() {
         />
       </div>
 
-      {/* Floating Glass Top Navigation */}
+      {/* Dedicated Full-Width macOS Titlebar Drag Strip (native Tauri drag + double-click zoom) */}
+      {isDesktop && (
+        <div
+          data-tauri-drag-region=""
+          onDoubleClick={() => void toggleWindowMaximize()}
+          className="fixed top-0 inset-x-0 h-9 z-40 select-none cursor-grab active:cursor-grabbing flex items-center justify-center"
+          aria-hidden="true"
+        >
+          <span className="w-10 h-1 rounded-full bg-white/15 pointer-events-none" />
+        </div>
+      )}
+
+      {/* Floating Glass Top Navigation (also draggable from any empty space on macOS) */}
       <header
-        data-tauri-drag-region={isDesktop ? true : undefined}
+        onMouseDown={(e) => {
+          if (!isDesktop || e.button !== 0) return;
+          const target = e.target as HTMLElement | null;
+          if (target?.closest("button, a, input, [role='slider'], [role='switch']")) {
+            return;
+          }
+          if (e.detail === 2) {
+            void toggleWindowMaximize();
+          } else {
+            void startWindowDrag();
+          }
+        }}
         className={`relative z-30 w-full max-w-5xl mx-auto px-3 sm:px-6 pb-2 ${
-          isDesktop ? "pt-8" : "pt-3 sm:pt-4"
+          isDesktop ? "pt-10" : "pt-3 sm:pt-4"
         }`}
       >
         <div className="glass-panel rounded-2xl md:rounded-full px-3 sm:px-4 py-2 md:py-0 md:h-14 flex flex-wrap items-center justify-between gap-2">

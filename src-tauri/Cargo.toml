@@ -1,6 +1,6 @@
 [package]
 name = "sajaa-companion"
-version = "1.1.1"
+version = "1.1.2"
 description = "Sa'jaa (سَجَى) — macOS Rust companion app with relax break timers, menu bar countdown, and neuro-acoustic audio"
 authors = ["Saad Mahmood"]
 edition = "2021"
