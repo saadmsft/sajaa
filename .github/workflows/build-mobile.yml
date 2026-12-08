@@ -1,0 +1,97 @@
+name: Build Native Mobile Apps (iOS & Android)
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+
+      - name: Build Android APK
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon
+          ls -lh app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Prepare named APK
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            cp android/app/build/outputs/apk/debug/app-debug.apk "Sajaa-${TAG}-android.apk"
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk "Sajaa-android-debug.apk"
+          fi
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sajaa-Android-APK
+          path: Sajaa-*android*.apk
+          if-no-files-found: error
+
+      - name: Attach Android APK to GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          APK="Sajaa-${TAG}-android.apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" \
+              --title "Sa'jaa (سَجَى) $TAG — Web, macOS, iOS & Android" \
+              --notes "Includes native Android APK, native iOS SwiftUI Xcode project, and Apple Silicon macOS companion app." \
+              --latest
+          fi
+
+  build-ios:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build iOS Simulator app
+        run: |
+          xcodebuild \
+            -project ios/Sajaa.xcodeproj \
+            -scheme Sajaa \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath ios/build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package iOS Simulator .app artifact
+        run: |
+          cd ios/build/Build/Products/Debug-iphonesimulator
+          tar -czf Sajaa-iOS-Simulator.app.tar.gz Sajaa.app
+
+      - name: Upload iOS Simulator artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sajaa-iOS-Simulator-app
+          path: ios/build/Build/Products/Debug-iphonesimulator/Sajaa-iOS-Simulator.app.tar.gz
+          if-no-files-found: error

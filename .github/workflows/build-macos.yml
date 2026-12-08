@@ -115,9 +115,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${GITHUB_REF#refs/tags/}"
-          gh release create "$TAG" \
-            src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg \
-            src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Sajaa-macOS-AppleSilicon.app.tar.gz \
-            --title "Sa'jaa (سَجَى) $TAG — macOS Rust Companion" \
-            --notes "Native Apple Silicon macOS companion app built with Rust + Tauri v2 featuring menu bar live countdown, Relax Break Guard timers, native notifications (EN/AR/UR), and the full Sa'jaa neuro-acoustic engine." \
-            --latest
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg \
+              src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Sajaa-macOS-AppleSilicon.app.tar.gz \
+              --clobber
+          else
+            gh release create "$TAG" \
+              src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg \
+              src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Sajaa-macOS-AppleSilicon.app.tar.gz \
+              --title "Sa'jaa (سَجَى) $TAG — macOS, iOS & Android" \
+              --notes "Native Apple Silicon macOS companion app (Rust + Tauri v2), native iOS app (SwiftUI + AVAudioEngine), and native Android APK (Kotlin + Jetpack Compose + AudioTrack) featuring all 7 peer-reviewed neuro-acoustic protocols, Surah Ar-Rahman + 2–8 Hz Full Relaxation waves, Relax Break Guard timers, and EN/AR/UR RTL." \
+              --latest
+          fi

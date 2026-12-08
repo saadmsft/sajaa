@@ -14,7 +14,24 @@ Live app (English, Arabic RTL, and Urdu Nastaliq RTL):
 4. **Stochastic Resonance for ADHD** — Nigg et al., *JAACAP* Meta-Analysis (2024; `PMC11283987`, `g = 0.249`): calibrated Pink 1/f and White noise generator with SNR control.
 5. **40 Hz Gamma Clarity** — Martorell et al., *Cell* (2019; `PMC6774262`): smooth band-limited 40 Hz (`25 ms`) gamma entrainment mode.
 6. **Naturalistic Landscape Soundscapes** — Gould van Praag et al., *Scientific Reports* (2017; `PMID 28345604`): 10 royalty-free field-recording layers and 5 curated scenes with equal-power loop smoothing and offline Web Audio fallback.
-7. **Surah Ar-Rahman Mode & Full Relaxation Sanctuary** — Pure, unaltered recitation of Surah Ar-Rahman (`سُورَةُ الرَّحْمَٰن`) with zero background music or AM distortion, plus **Full Relaxation** (guided `5–5` 0.1 Hz breath pacer, softly breathing rain & ocean waves, somatic release cues, and 1-tap macOS menu bar launch; *Journal of Religion and Health*, 2019 & 2021).
+7. **Surah Ar-Rahman Mode & Full Relaxation Waves** — Bundled offline recitation of Surah Ar-Rahman (`سُورَةُ الرَّحْمَٰن`, 14:26) in Pure Recitation mode or **Full Relaxation** mode pairing warm `2 / 4 / 6 / 8 Hz` Theta/Delta relaxation waves (`136.1 Hz` open-fifth carrier + stereo binaural) with softly dimmed Surah Ar-Rahman (`42%` default) and guided `5–5` 0.1 Hz HRV breathing (*Journal of Religion and Health*, 2019 & 2021).
+
+## Native Mobile Apps (iOS & Android)
+
+### Native iOS (`ios/`) — SwiftUI + `AVAudioEngine`
+- Lock-free 44.1 kHz stereo `AVAudioSourceNode` DSP engine implementing all 7 peer-reviewed protocols, `AVAudioSession.Category.playback` background audio, Lock Screen / Control Center (`MPNowPlayingInfoCenter`), bundled offline Surah Ar-Rahman (`AVAudioPlayer`), cached Stock HD landscapes, Relax Guard `UNUserNotificationCenter` alerts, and trilingual **EN / عربي RTL / اردو RTL** UI.
+- Open `ios/Sajaa.xcodeproj` in Xcode 16+ (targets iOS 17.0+) and press Run, or build from CLI:
+  ```bash
+  xcodebuild -project ios/Sajaa.xcodeproj -scheme Sajaa -configuration Debug -sdk iphonesimulator build
+  ```
+
+### Native Android (`android/`) — Kotlin + Jetpack Compose + `AudioTrack`
+- Native 44.1 kHz stereo PCM `AudioTrack` DSP engine implementing all 7 peer-reviewed protocols, Android Foreground Media Service (`FOREGROUND_SERVICE_MEDIA_PLAYBACK`) with persistent lock-screen playback notification, bundled offline Surah Ar-Rahman (`res/raw/surah_ar_rahman.mp3`), cached Stock HD landscapes, Relax Guard break notifications, and trilingual **EN / عربي RTL / اردو RTL** Jetpack Compose UI.
+- Download the ready-to-install `.apk` from [GitHub Releases](https://github.com/saadmsft/sajaa/releases) or build locally:
+  ```bash
+  cd android && ./gradlew assembleDebug
+  # Output: android/app/build/outputs/apk/debug/app-debug.apk
+  ```
 
 ## macOS Rust Companion App (Tauri v2)
 

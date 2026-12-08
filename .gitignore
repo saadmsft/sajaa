@@ -16,6 +16,18 @@ bundle.html
 .impeccable
 src-tauri/target
 
+# Native Mobile (Android & iOS)
+android/.gradle/
+android/local.properties
+android/build/
+android/app/build/
+android/.idea/
+android/*.iml
+ios/build/
+ios/DerivedData/
+ios/**/*.xcuserdata/
+*.xcuserstate
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
